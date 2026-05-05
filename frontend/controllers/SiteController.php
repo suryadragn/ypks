@@ -10,6 +10,8 @@ use yii\web\BadRequestHttpException;
 use yii\web\Controller;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
+use yii\helpers\Url;
+use yii\web\Response;
 use common\models\LoginForm;
 use frontend\models\PasswordResetRequestForm;
 use frontend\models\ResetPasswordForm;
@@ -224,6 +226,89 @@ class SiteController extends Controller
         return $this->render('galeri', [
             'galleries' => $galleries,
         ]);
+    }
+
+    public function actionSitemap()
+    {
+        Yii::$app->response->format = Response::FORMAT_RAW;
+        Yii::$app->response->headers->set('Content-Type', 'application/xml; charset=UTF-8');
+
+        $doc = new \DOMDocument('1.0', 'UTF-8');
+        $doc->formatOutput = true;
+
+        $urlset = $doc->createElement('urlset');
+        $urlset->setAttribute('xmlns', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        $doc->appendChild($urlset);
+
+        $today = date('Y-m-d');
+
+        $addUrl = function (string $absoluteUrl, ?string $lastmod, string $priority) use ($doc, $urlset) {
+            $url = $doc->createElement('url');
+            $loc = $doc->createElement('loc');
+            $loc->appendChild($doc->createTextNode($absoluteUrl));
+            $url->appendChild($loc);
+
+            if ($lastmod) {
+                $lastmodEl = $doc->createElement('lastmod');
+                $lastmodEl->appendChild($doc->createTextNode($lastmod));
+                $url->appendChild($lastmodEl);
+            }
+
+            $priorityEl = $doc->createElement('priority');
+            $priorityEl->appendChild($doc->createTextNode($priority));
+            $url->appendChild($priorityEl);
+
+            $urlset->appendChild($url);
+        };
+
+        $addUrl(Url::to(['/site/index'], true), $today, '1.0');
+        $addUrl(Url::to(['/site/about'], true), $today, '0.6');
+        $addUrl(Url::to(['/site/contact'], true), $today, '0.6');
+        $addUrl(Url::to(['/site/berita'], true), $today, '0.8');
+        $addUrl(Url::to(['/site/lembaga'], true), $today, '0.8');
+        $addUrl(Url::to(['/site/galeri'], true), $today, '0.7');
+        $addUrl(Url::to(['/site/program'], true), $today, '0.8');
+
+        $newsList = \common\models\News::find()
+            ->select(['id', 'publish_date', 'updated_at'])
+            ->where(['status' => 10])
+            ->orderBy(['publish_date' => SORT_DESC, 'created_at' => SORT_DESC])
+            ->all();
+
+        foreach ($newsList as $news) {
+            $lastmod = null;
+            if (!empty($news->publish_date)) {
+                $lastmod = date('Y-m-d', strtotime($news->publish_date));
+            } elseif (!empty($news->updated_at)) {
+                $lastmod = date('Y-m-d', (int) $news->updated_at);
+            }
+            $addUrl(Url::to(['/site/view-berita', 'id' => $news->id], true), $lastmod, '0.7');
+        }
+
+        $institutions = \common\models\Institution::find()
+            ->select(['id', 'updated_at'])
+            ->where(['is_active' => 1])
+            ->orderBy(['id' => SORT_ASC])
+            ->all();
+
+        foreach ($institutions as $inst) {
+            $lastmod = !empty($inst->updated_at) ? date('Y-m-d', (int) $inst->updated_at) : null;
+            $addUrl(Url::to(['/site/view-lembaga', 'id' => $inst->id], true), $lastmod, '0.7');
+        }
+
+        $programs = \common\models\SocialProgram::find()
+            ->select(['slug', 'updated_at'])
+            ->where(['status' => 1])
+            ->andWhere(['not', ['slug' => null]])
+            ->orderBy(['is_featured' => SORT_DESC, 'created_at' => SORT_DESC])
+            ->all();
+
+        foreach ($programs as $program) {
+            $lastmod = !empty($program->updated_at) ? date('Y-m-d', (int) $program->updated_at) : null;
+            $addUrl(Url::to(['/site/view-program', 'slug' => $program->slug], true), $lastmod, '0.7');
+        }
+
+        return $doc->saveXML();
     }
 
     /**

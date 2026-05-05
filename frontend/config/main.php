@@ -47,6 +47,7 @@ return [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
             'rules' => [
+                'sitemap.xml' => 'site/sitemap',
                 'program' => 'site/program',
                 'program/<slug:[\w\-]+>' => 'site/view-program',
             ],
