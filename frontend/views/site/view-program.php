@@ -14,7 +14,7 @@ $percent = $model->target_amount > 0 ? min(100, ($model->current_amount / $model
         $modalImgUrl = null;
         if ($model->image) {
             if (strpos($model->image, 'http') === 0) {
-                $modalImgUrl = $model->image;
+                $modalImgUrl = str_replace('.co', '.co.com', $model->image);
             } elseif (file_exists(Yii::getAlias('@public/uploads/programs/') . $model->image)) {
                 $modalImgUrl = Url::to('@web/uploads/programs/' . $model->image);
             }

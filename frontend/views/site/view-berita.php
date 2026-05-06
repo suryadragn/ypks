@@ -25,7 +25,7 @@ $otherNews = \common\models\News::find()
             $imageUrl = null;
             if ($model->image) {
                 if (strpos($model->image, 'http') === 0) {
-                    $imageUrl = $model->image;
+                    $imageUrl = str_replace('.co', '.co.com', $model->image);
                 } else {
                     $imageUrl = Url::to(Yii::getAlias('@web/uploads/news/') . $model->image, true);
                 }

@@ -94,7 +94,7 @@ $this->params['breadcrumbs'][] = $this->title;
                                 $displayUrl = null;
                                 if ($model->image) {
                                     if (strpos($model->image, 'http') === 0) {
-                                        $displayUrl = $model->image;
+                                        $displayUrl = str_replace('.co', '.co.com', $model->image);
                                     } elseif (file_exists(Yii::getAlias('@public/uploads/programs/') . $model->image)) {
                                         $displayUrl = Url::to('@web/uploads/programs/' . $model->image);
                                     }

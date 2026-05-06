@@ -30,7 +30,7 @@ $this->params['breadcrumbs'][] = 'Berita';
                                 $imageUrl = null;
                                 if ($news->image) {
                                     if (strpos($news->image, 'http') === 0) {
-                                        $imageUrl = $news->image;
+                                        $imageUrl = str_replace('.co', '.co.com', $news->image);
                                     } elseif (file_exists(Yii::getAlias('@public/uploads/news/') . $news->image)) {
                                         $imageUrl = Url::to('@web/uploads/news/' . $news->image);
                                     }
