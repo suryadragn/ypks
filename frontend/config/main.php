@@ -16,6 +16,16 @@ return [
         'request' => [
             'csrfParam' => '_csrf-frontend',
             'baseUrl' => '',
+            // Percaya header X-Forwarded-* dari reverse proxy (Cloudflare) supaya
+            // Yii mendeteksi skema https dengan benar saat generate URL absolut
+            // (og:image, og:url, sitemap, dll), bukan http dari koneksi origin.
+            'trustedHosts' => [
+                '0.0.0.0/0' => [
+                    'X-Forwarded-Host',
+                    'X-Forwarded-For',
+                    'X-Forwarded-Proto',
+                ],
+            ],
         ],
         'assetManager' => [
             'basePath' => '@app/../public/assets',

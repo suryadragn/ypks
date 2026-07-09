@@ -2,12 +2,57 @@
 
 /** @var yii\web\View $this */
 /** @var common\models\Gallery[] $galleries */
+/** @var common\models\Gallery|null $activeGallery */
 
 use yii\helpers\Html;
 use yii\helpers\Url;
 
 $this->title = 'Galeri Foto & Dokumentasi - Yapendikra';
 $this->params['breadcrumbs'][] = 'Galeri';
+
+// Resolusi URL gambar galeri, dipakai untuk kartu di grid maupun og:image share.
+$resolveGalleryImage = function ($gallery, $absolute = false) {
+    $imgUrl = null;
+    if ($gallery->image) {
+        if (strpos($gallery->image, 'http') === 0) {
+            $imgUrl = str_replace('.co', '.co.com', $gallery->image);
+        } elseif (file_exists(Yii::getAlias('@public/uploads/gallery/') . $gallery->image)) {
+            $imgUrl = Url::to('@web/uploads/gallery/' . $gallery->image, $absolute);
+        }
+    }
+    if (!$imgUrl) {
+        $imgUrl = 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop';
+    }
+    return $imgUrl;
+};
+
+if ($activeGallery) {
+    // Dibuka lewat link share spesifik (/site/view-galeri?id=..) -> og tags ikut foto yang dishare.
+    $this->title = $activeGallery->title . ' - Galeri Foto YPKS';
+    $activeImageUrl = $resolveGalleryImage($activeGallery, true);
+
+    $this->registerMetaTag(['property' => 'og:type', 'content' => 'website']);
+    $this->registerMetaTag(['property' => 'og:title', 'content' => $activeGallery->title . ' - Dokumentasi ' . Yii::$app->params['appShortName']]);
+    $this->registerMetaTag(['property' => 'og:description', 'content' => 'Dokumentasi momen berharga, fasilitas, dan kegiatan ' . Yii::$app->params['appFullName'] . '.']);
+    $this->registerMetaTag(['property' => 'og:url', 'content' => Url::to(['site/view-galeri', 'id' => $activeGallery->id], true)]);
+    $this->registerMetaTag(['property' => 'og:image', 'content' => $activeImageUrl]);
+    $this->registerMetaTag(['property' => 'og:image:secure_url', 'content' => $activeImageUrl]);
+    $this->registerMetaTag(['property' => 'og:site_name', 'content' => Yii::$app->params['appShortName']]);
+    $this->registerMetaTag(['name' => 'twitter:card', 'content' => 'summary_large_image']);
+    $this->registerMetaTag(['name' => 'twitter:title', 'content' => $activeGallery->title]);
+    $this->registerMetaTag(['name' => 'twitter:image', 'content' => $activeImageUrl]);
+} else {
+    $this->registerMetaTag(['property' => 'og:type', 'content' => 'website']);
+    $this->registerMetaTag(['property' => 'og:title', 'content' => $this->title]);
+    $this->registerMetaTag(['property' => 'og:description', 'content' => 'Dokumentasi momen berharga, fasilitas, dan kegiatan seluruh unit pendidikan YPKS.']);
+    $this->registerMetaTag(['property' => 'og:url', 'content' => Url::to(['site/galeri'], true)]);
+    if (!empty($galleries)) {
+        $listImageUrl = $resolveGalleryImage($galleries[0], true);
+        $this->registerMetaTag(['property' => 'og:image', 'content' => $listImageUrl]);
+        $this->registerMetaTag(['property' => 'og:image:secure_url', 'content' => $listImageUrl]);
+    }
+    $this->registerMetaTag(['property' => 'og:site_name', 'content' => Yii::$app->params['appShortName']]);
+}
 ?>
 <div class="site-galeri bg-light-soft min-vh-100 pb-5">
     <!-- Hero Header Gallery -->
@@ -24,23 +69,12 @@ $this->params['breadcrumbs'][] = 'Galeri';
                 <?php foreach ($galleries as $index => $gallery): ?>
                     <div class="col-md-6 col-lg-4 mb-4" data-aos="fade-up" data-aos-delay="<?= $index * 50 ?>">
                         <?php
-                        $imgUrl = null;
-                        $alt = "";
-                        if ($gallery->image) {
-                            if (strpos($gallery->image, 'http') === 0) {
-                                $imgUrl = str_replace('.co', '.co.com', $gallery->image);
-                            } elseif (file_exists(Yii::getAlias('@public/uploads/gallery/') . $gallery->image)) {
-                                $imgUrl = Url::to('@web/uploads/gallery/' . $gallery->image);
-                            }
-                            $path = parse_url($imgUrl, PHP_URL_PATH); // Ambil /xKLLGN9X/f3ef944f8ecc.jpg
-                            $alt = pathinfo($path, PATHINFO_FILENAME);
-                        }
-                        
-                        if (!$imgUrl) {
-                            $imgUrl = 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=800&auto=format&fit=crop';
-                        }
+                        $imgUrl = $resolveGalleryImage($gallery);
+                        $path = parse_url($imgUrl, PHP_URL_PATH);
+                        $alt = $path ? pathinfo($path, PATHINFO_FILENAME) : '';
                         ?>
                         <div class="gallery-card-premium rounded-4 shadow-sm overflow-hidden bg-white position-relative clickable-gallery h-100 d-flex flex-column"
+                            data-id="<?= (int) $gallery->id ?>"
                             data-img="<?= $imgUrl ?>"
                             data-title="<?= Html::encode($gallery->title) ?>"
                             style="cursor: pointer;">
@@ -259,22 +293,28 @@ $this->params['breadcrumbs'][] = 'Galeri';
 </style>
 
 <?php
+$activeGalleryIdJs = $activeGallery ? (int) $activeGallery->id : 'null';
+$viewGaleriBaseUrl = Url::to(['site/view-galeri'], true);
 $js = <<<JS
+var activeGalleryId = {$activeGalleryIdJs};
+var viewGaleriBaseUrl = "{$viewGaleriBaseUrl}";
+
 $('.clickable-gallery').on('click', function() {
     var imgSrc = $(this).data('img');
     var title = $(this).data('title');
-    var currentUrl = window.location.href; // Idealnya link spesifik ke item galeri, tapi sementara pakai URL galeri
-    var encodedUrl = encodeURIComponent(currentUrl);
+    var itemUrl = viewGaleriBaseUrl + '?id=' + $(this).data('id'); // Link spesifik ke item galeri ini
+    var encodedUrl = encodeURIComponent(itemUrl);
     var encodedTitle = encodeURIComponent(title + " - Dokumentasi YPKS");
-    
+
     $('#modal-image').attr('src', imgSrc);
     $('#modal-title').text(title);
-    
+    $('#galleryModal').data('current-url', itemUrl);
+
     // Update Share Links
     $('#share-fb').attr('href', 'https://www.facebook.com/sharer/sharer.php?u=' + encodedUrl);
     $('#share-tw').attr('href', 'https://twitter.com/intent/tweet?text=' + encodedTitle + '&url=' + encodedUrl);
     $('#share-wa').attr('href', 'https://api.whatsapp.com/send?text=' + encodedTitle + '%20' + encodedUrl);
-    
+
     $('#galleryModal').modal('show');
 });
 
@@ -282,13 +322,13 @@ $('.clickable-gallery').on('click', function() {
 $('#share-copy').on('click', function(e) {
     e.preventDefault();
     var dummy = document.createElement('input'),
-    text = window.location.href;
+    text = $('#galleryModal').data('current-url') || window.location.href;
     document.body.appendChild(dummy);
     dummy.value = text;
     dummy.select();
     document.execCommand('copy');
     document.body.removeChild(dummy);
-    
+
     var btn = $(this);
     var oldHtml = btn.html();
     btn.html('<i class="fas fa-check"></i>').addClass('text-success');
@@ -301,6 +341,11 @@ $('#share-copy').on('click', function(e) {
 $(document).on('click', '[data-dismiss="modal"]', function() {
     $(this).closest('.modal').modal('hide');
 });
+
+// Buka otomatis modal untuk foto yang di-share (link /site/view-galeri?id=..)
+if (activeGalleryId) {
+    $('.clickable-gallery[data-id="' + activeGalleryId + '"]').trigger('click');
+}
 JS;
 $this->registerJs($js);
 ?>

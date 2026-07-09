@@ -225,6 +225,24 @@ class SiteController extends Controller
 
         return $this->render('galeri', [
             'galleries' => $galleries,
+            'activeGallery' => null,
+        ]);
+    }
+
+    public function actionViewGaleri($id)
+    {
+        $activeGallery = \common\models\Gallery::findOne($id);
+        if ($activeGallery === null) {
+            throw new \yii\web\NotFoundHttpException('Foto galeri yang Anda cari tidak ditemukan.');
+        }
+
+        $galleries = \common\models\Gallery::find()
+            ->orderBy(['id' => SORT_DESC])
+            ->all();
+
+        return $this->render('galeri', [
+            'galleries' => $galleries,
+            'activeGallery' => $activeGallery,
         ]);
     }
 
