@@ -85,21 +85,36 @@ class GalleryController extends Controller
         $model = new Gallery();
 
         if ($this->request->isPost) {
-            if ($model->load($this->request->post())) {
-                $image = UploadedFile::getInstance($model, 'image');
-                if ($image) {
-                    $url = StorageHelper::upload($image, '@public/uploads/gallery/');
-                    if ($url) {
-                        $model->image = $url;
+            $images = UploadedFile::getInstancesByName('images');
+            $batchTitle = trim((string) $this->request->post('title'));
+
+            $successCount = 0;
+            foreach ($images as $image) {
+                $item = new Gallery();
+                $item->title = $batchTitle !== '' ? $batchTitle : pathinfo($image->name, PATHINFO_FILENAME);
+
+                $url = StorageHelper::upload($image, '@public/uploads/gallery/');
+                if ($url) {
+                    $item->image = $url;
+                    if ($item->save()) {
+                        $successCount++;
                     }
                 }
-                if ($model->save()) {
-                    if ($this->request->isAjax) {
-                        Yii::$app->response->format = Response::FORMAT_JSON;
-                        return ['success' => true, 'message' => 'Foto galeri berhasil ditambahkan!'];
-                    }
-                    return $this->redirect(['index']);
+            }
+
+            if ($this->request->isAjax) {
+                Yii::$app->response->format = Response::FORMAT_JSON;
+                if ($successCount > 0) {
+                    $message = $successCount > 1
+                        ? "{$successCount} foto berhasil diunggah!"
+                        : 'Foto berhasil diunggah!';
+                    return ['success' => true, 'message' => $message];
                 }
+                return ['success' => false, 'message' => 'Tidak ada foto yang berhasil diunggah. Coba lagi.'];
+            }
+
+            if ($successCount > 0) {
+                return $this->redirect(['index']);
             }
         } else {
             $model->loadDefaultValues();
