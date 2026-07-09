@@ -5,6 +5,7 @@
 
 use yii\helpers\Html;
 use yii\helpers\Url;
+use yii\helpers\StringHelper;
 
 $this->title = $model->title;
 $this->params['breadcrumbs'][] = ['label' => 'Berita', 'url' => ['site/berita']];
@@ -16,24 +17,39 @@ $otherNews = \common\models\News::find()
     ->orderBy(['publish_date' => SORT_DESC])
     ->limit(3)
     ->all();
+
+// URL gambar berita (dipakai untuk hero section & og:image share ke Facebook/WhatsApp/dll)
+$imageUrl = null;
+if ($model->image) {
+    if (strpos($model->image, 'http') === 0) {
+        $imageUrl = str_replace('.co', '.co.com', $model->image);
+    } else {
+        $imageUrl = Url::to(Yii::getAlias('@web/uploads/news/') . $model->image, true);
+    }
+}
+if (!$imageUrl) {
+    $imageUrl = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1600&q=80';
+}
+
+$metaDescription = StringHelper::truncate(strip_tags($model->content ?: ''), 200, '...');
+$canonicalUrl = Url::to(['site/view-berita', 'id' => $model->id], true);
+
+$this->registerMetaTag(['property' => 'og:type', 'content' => 'article']);
+$this->registerMetaTag(['property' => 'og:title', 'content' => $model->title]);
+$this->registerMetaTag(['property' => 'og:description', 'content' => $metaDescription]);
+$this->registerMetaTag(['property' => 'og:url', 'content' => $canonicalUrl]);
+$this->registerMetaTag(['property' => 'og:image', 'content' => $imageUrl]);
+$this->registerMetaTag(['property' => 'og:image:secure_url', 'content' => $imageUrl]);
+$this->registerMetaTag(['property' => 'og:site_name', 'content' => Yii::$app->params['appShortName']]);
+$this->registerMetaTag(['name' => 'twitter:card', 'content' => 'summary_large_image']);
+$this->registerMetaTag(['name' => 'twitter:title', 'content' => $model->title]);
+$this->registerMetaTag(['name' => 'twitter:description', 'content' => $metaDescription]);
+$this->registerMetaTag(['name' => 'twitter:image', 'content' => $imageUrl]);
 ?>
 
 <div class="news-detail-wrapper pb-5">
     <!-- Immersive Header Section -->
     <div class="news-hero-section position-relative overflow-hidden mb-5 d-flex align-items-end" style="height: 70vh; min-height: 500px;">
-        <?php 
-            $imageUrl = null;
-            if ($model->image) {
-                if (strpos($model->image, 'http') === 0) {
-                    $imageUrl = str_replace('.co', '.co.com', $model->image);
-                } else {
-                    $imageUrl = Url::to(Yii::getAlias('@web/uploads/news/') . $model->image, true);
-                }
-            }
-            if (!$imageUrl) {
-                $imageUrl = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1600&q=80';
-            }
-        ?>
         <div class="hero-bg-overlay" style="background: url('<?= Html::encode($imageUrl) ?>') no-repeat center center; background-size: cover;"></div>
         <div class="hero-gradient-overlay"></div>
         
