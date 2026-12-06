@@ -12,7 +12,10 @@ use yii\helpers\Json;
  * @var string $jwt
  * @var string $displayName
  * @var string $leaveUrl  tujuan setelah keluar rapat
+ * @var bool   $moderator true = boleh rekam lokal
  */
+
+$moderator = !empty($moderator);
 
 $this->title = $model->title;
 $appId = JaasService::appId();
@@ -30,6 +33,13 @@ $options = [
         'subject' => $model->title,
         'prejoinPageEnabled' => true,
         'disableDeepLinking' => true,
+        // Rekam lokal (gratis): file disimpan di komputer moderator lewat browser
+        // (Chrome/Edge desktop). Tamu tidak diberi tombol rekam. Rekam cloud JaaS
+        // (berbayar) tetap mati lewat klaim JWT features.recording = false.
+        'localRecording' => [
+            'disable' => !$moderator,
+            'notifyAllParticipants' => true,
+        ],
     ],
 ];
 ?>
