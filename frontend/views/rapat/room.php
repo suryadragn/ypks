@@ -12,4 +12,5 @@ echo $this->render('@common/views/meeting/_room', [
     'jwt' => $jwt,
     'displayName' => $displayName,
     'leaveUrl' => '/',
+    'moderator' => false,
 ]);

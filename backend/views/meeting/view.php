@@ -38,6 +38,11 @@ $inviteUrl = $model->getInviteUrl();
                     <?php endif; ?>
                     <?= Html::a('<i class="fas fa-edit mr-1"></i> Edit', ['update', 'id' => $model->id], ['class' => 'btn btn-info']) ?>
                 </div>
+                <small class="text-muted d-block mt-3">
+                    <i class="fas fa-record-vinyl mr-1"></i> Merekam: di dalam rapat buka menu <em>⋯ → Mulai merekam</em>,
+                    pilih simpan ke komputer. Gunakan Chrome/Edge di laptop; file tersimpan di komputer moderator dan
+                    semua peserta diberi tahu saat rekaman berjalan.
+                </small>
             </div>
         </div>
 

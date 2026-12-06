@@ -12,4 +12,5 @@ echo $this->render('@common/views/meeting/_room', [
     'jwt' => $jwt,
     'displayName' => $displayName,
     'leaveUrl' => Url::to(['view', 'id' => $model->id]),
+    'moderator' => true,
 ]);
