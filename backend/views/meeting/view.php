@@ -6,6 +6,8 @@ use yii\helpers\Html;
 /** @var yii\web\View $this */
 /** @var common\models\Meeting $model */
 /** @var common\models\JaasUsage[] $participants */
+/** @var int $used */
+/** @var int $limit */
 
 $this->title = $model->title;
 $this->params['breadcrumbs'][] = ['label' => 'Rapat Online', 'url' => ['index']];
@@ -15,6 +17,10 @@ $status = $model->getStatus();
 $inviteUrl = $model->getInviteUrl();
 ?>
 <?= $this->render('_flash') ?>
+
+<?php if ($used >= $limit && $status !== Meeting::STATUS_FINISHED): ?>
+    <?= $this->render('_bridge_guide', ['used' => $used, 'limit' => $limit, 'model' => $model]) ?>
+<?php endif; ?>
 
 <div class="row">
     <div class="col-lg-7">

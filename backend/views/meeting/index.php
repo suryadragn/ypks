@@ -41,6 +41,10 @@ $barClass = $percent >= 90 ? 'bg-danger' : ($percent >= 70 ? 'bg-warning' : 'bg-
     </div>
 </div>
 
+<?php if ($used >= $limit): ?>
+    <?= $this->render('_bridge_guide', ['used' => $used, 'limit' => $limit, 'model' => null]) ?>
+<?php endif; ?>
+
 <div class="card card-primary card-outline shadow-sm">
     <div class="card-header">
         <h3 class="card-title text-uppercase fw-bold"><i class="fas fa-video mr-2"></i> <?= Html::encode($this->title) ?></h3>
