@@ -69,6 +69,8 @@ class MeetingController extends Controller
         return $this->render('view', [
             'model' => $model,
             'participants' => $participants,
+            'used' => JaasService::usedThisMonth(),
+            'limit' => JaasService::mauLimit(),
         ]);
     }
 
