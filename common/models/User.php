@@ -42,6 +42,7 @@ class User extends ActiveRecord implements IdentityInterface
     public const PERM_PAGE = 'page';
     public const PERM_MESSAGE = 'message';
     public const PERM_PROGRAM = 'program';
+    public const PERM_MEETING = 'meeting';
 
     /**
      * Relasi ke tabel aggregate user_permissions

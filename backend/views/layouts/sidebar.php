@@ -74,6 +74,8 @@
                         ]
                     ],
 
+                    ['label' => 'RAPAT', 'header' => true, 'visible' => !Yii::$app->user->isGuest && $user->canAccess(\common\models\User::PERM_MEETING)],
+                    ['label' => 'Rapat Online', 'url' => ['meeting/index'], 'icon' => 'video', 'visible' => !Yii::$app->user->isGuest && $user->canAccess(\common\models\User::PERM_MEETING)],
                     ['label' => 'SISTEM', 'header' => true, 'visible' => !Yii::$app->user->isGuest && $user->is_superadmin],
                     [
                         'label'   => 'Profil Yayasan',

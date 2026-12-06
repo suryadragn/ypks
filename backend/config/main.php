@@ -11,6 +11,8 @@ return [
     'id' => 'app-backend',
     'basePath' => dirname(__DIR__),
     'controllerNamespace' => 'backend\controllers',
+    // rapat.yapendikra.org/admin → langsung ke menu Rapat Online
+    'on beforeRequest' => [\common\components\MeetingHost::class, 'backendBeforeRequest'],
     'bootstrap' => ['log'],
     'modules' => [],
     'components' => [
