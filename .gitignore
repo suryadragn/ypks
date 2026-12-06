@@ -47,3 +47,8 @@ phpunit.phar
 
 # Local environment
 .env
+
+# Kunci rahasia JaaS (jangan pernah masuk git)
+/secrets/
+*.pk
+*.pem

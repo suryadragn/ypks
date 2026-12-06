@@ -60,6 +60,7 @@ return [
                 'sitemap.xml' => 'site/sitemap',
                 'program' => 'site/program',
                 'program/<slug:[\w\-]+>' => 'site/view-program',
+                'r/<code:[a-z0-9]+>' => 'rapat/join',
             ],
         ],
     ],

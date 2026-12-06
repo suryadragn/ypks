@@ -77,6 +77,29 @@ Untuk login ke Dashboard Admin, silakan gunakan akun yang sudah didaftarkan lewa
 
 ---
 
+## 🎥 Rapat Online (JaaS / Jitsi)
+Menu **Rapat Online** di admin untuk membuat jadwal rapat, membagikan link undangan tamu (`/r/<kode>`),
+dan masuk sebagai moderator. Video call berjalan di server 8x8 (JaaS), jadi tidak perlu membuka port UDP dan aman di belakang proxy Cloudflare.
+
+1. Daftar akun JaaS (paket Developer gratis, maks 25 pengguna aktif/bulan) di https://jaas.8x8.vc.
+2. Di dashboard JaaS buat **API Key**, unduh private key-nya, simpan di server **di luar git**, misalnya `secrets/jaas.pk`.
+3. Tambahkan ke `.env`:
+   ```env
+   JAAS_APP_ID=vpaas-magic-cookie-xxxxxxxx
+   JAAS_API_KEY_ID=xxxxxx            # Key ID (boleh juga format lengkap appId/keyId)
+   JAAS_PRIVATE_KEY_PATH=/app/secrets/jaas.pk
+   JAAS_MAU_LIMIT=22                 # batas aman di bawah 25 MAU gratis
+   MEETING_PUBLIC_URL=https://rapat.yapendikra.org
+   MEETING_TIMEZONE=Asia/Jakarta
+   ```
+4. Jalankan migrasi `php yii migrate` (membuat tabel `meeting`, `jaas_usage`, dan izin `meeting`).
+5. Beri izin **Rapat Online** ke akun pengurus di menu Verifikasi Akun (superadmin otomatis punya akses).
+
+Kuota: setiap orang (pengurus = akun admin, tamu = email) dicatat sekali per bulan di `jaas_usage`.
+Bila sudah mencapai `JAAS_MAU_LIMIT`, peserta baru tidak diberi token dan diarahkan ke **link cadangan** (mis. Google Meet) yang diisi per rapat.
+
+---
+
 ## 🏗️ Struktur Folder Utama
 - `backend/`: Sistem manajemen konten (Admin Panel).
 - `frontend/`: Halaman publik (Profile, Berita, Galeri).

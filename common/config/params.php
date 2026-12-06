@@ -11,4 +11,13 @@ return [
     'appName' => getenv('APP_NAME') ?: 'Yapendikra',
     'appShortName' => getenv('APP_SHORT_NAME') ?: 'YPKS',
     'appFullName' => getenv('APP_FULL_NAME') ?: 'Yayasan Pendidikan Karanganyar Surakarta',
+
+    // Rapat Online (JaaS / Jitsi as a Service by 8x8). Semua rahasia dari .env.
+    'jaas.appId' => getenv('JAAS_APP_ID') ?: '',
+    'jaas.apiKeyId' => getenv('JAAS_API_KEY_ID') ?: '',            // "Key ID" dari dashboard JaaS (tanpa prefix appId)
+    'jaas.privateKeyPath' => getenv('JAAS_PRIVATE_KEY_PATH') ?: '', // path file .pk / .pem, di luar git
+    'jaas.mauLimit' => (int) (getenv('JAAS_MAU_LIMIT') ?: 22),      // batas aman di bawah 25 MAU gratis
+    'meeting.publicBaseUrl' => rtrim(getenv('MEETING_PUBLIC_URL') ?: 'https://rapat.yapendikra.org', '/'),
+    'meeting.timezone' => getenv('MEETING_TIMEZONE') ?: 'Asia/Jakarta',
+    'meeting.openBeforeMinutes' => 30, // tamu boleh masuk 30 menit sebelum jadwal mulai
 ];
