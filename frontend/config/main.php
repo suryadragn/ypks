@@ -12,6 +12,8 @@ return [
     'basePath' => dirname(__DIR__),
     'bootstrap' => ['log'],
     'controllerNamespace' => 'frontend\controllers',
+    // rapat.yapendikra.org (MEETING_PUBLIC_URL) → hanya /r/<kode>, sisanya ke dashboard rapat
+    'on beforeRequest' => [\common\components\MeetingHost::class, 'frontendBeforeRequest'],
     'components' => [
         'request' => [
             'csrfParam' => '_csrf-frontend',
