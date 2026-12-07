@@ -96,7 +96,7 @@ $inviteUrl = $model->getInviteUrl();
                             <tr>
                                 <td><?= Html::encode($p->display_name) ?></td>
                                 <td><?= strpos($p->user_key, 'u:') === 0 ? 'Pengurus' : 'Tamu' ?></td>
-                                <td><?= Yii::$app->formatter->asDatetime($p->created_at, 'php:d M Y H:i') ?></td>
+                                <td><?= (new \DateTimeImmutable('@' . (int) $p->created_at))->setTimezone(Meeting::timezone())->format('d M Y H:i') ?> WIB</td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
