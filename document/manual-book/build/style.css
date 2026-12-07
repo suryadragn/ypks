@@ -1,0 +1,47 @@
+@page { size: A4; margin: 20mm 17mm 20mm 17mm;
+  @bottom-left { content: "Manual Book · Rapat Online YPKS · Yapendikra"; font: 8pt Inter; color:#6b7a95; }
+  @bottom-right { content: counter(page); font: 600 9pt Inter; color:#0b3d91; } }
+@page :first { margin:0; @bottom-left{content:none} @bottom-right{content:none} }
+:root{--g:#0b3d91;--g2:#1d5fd1;--lime:#f9c80e;--soft:#eef4ff;--ink:#16242a;--mut:#53656b}
+*{box-sizing:border-box}
+body{font:10.2pt/1.6 Inter,"DejaVu Sans",sans-serif;color:var(--ink);margin:0}
+.cover{height:297mm;position:relative;background:linear-gradient(160deg,#08285f 0%,#0b3d91 55%,#1d5fd1 100%);color:#fff;page-break-after:always;overflow:hidden}
+.cover:before{content:"";position:absolute;right:-60mm;top:-40mm;width:170mm;height:170mm;border-radius:50%;background:rgba(249,200,14,.14)}
+.cover:after{content:"";position:absolute;right:20mm;bottom:-50mm;width:110mm;height:110mm;border-radius:50%;background:rgba(249,200,14,.10)}
+.cover-band{position:absolute;left:0;top:0;bottom:0;width:9mm;background:var(--lime)}
+.cover-inner{position:absolute;left:28mm;right:22mm;top:62mm;z-index:2}
+.eyebrow{font-size:9pt;letter-spacing:.18em;color:var(--lime);font-weight:600}
+.cover-title{font-size:38pt;line-height:1.08;margin:8mm 0 7mm;font-weight:800;border:none;padding:0;color:#fff;page-break-before:avoid}
+.cover-sub{font-size:13pt;color:#d6e3fa;line-height:1.5}.cover-sub span{color:var(--lime);font-weight:600}
+.cover-points{list-style:none;padding:0;margin:14mm 0 0}
+.cover-points li{display:inline-block;margin:0 3mm 3mm 0;padding:2mm 4.5mm;border:1px solid rgba(249,200,14,.6);border-radius:20mm;font-size:9.5pt;color:#eef3fc}
+.cover-foot{position:absolute;left:0;top:150mm;font-size:9pt;color:#a9bfe6;line-height:1.7;width:140mm}
+header#title-block-header{display:none}
+nav#TOC{page-break-after:always;padding-top:4mm}
+nav#TOC:before{content:"Daftar Isi";display:block;font-size:22pt;font-weight:800;color:var(--g);margin-bottom:6mm;padding-bottom:3mm;border-bottom:3px solid var(--lime)}
+nav#TOC ul{list-style:none;padding-left:0;margin:0}nav#TOC li{margin:1.6mm 0}
+nav#TOC ul ul{padding-left:7mm;margin-top:1mm}nav#TOC ul ul li{margin:.6mm 0;font-size:9.2pt;color:var(--mut)}
+nav#TOC a{color:var(--ink);text-decoration:none;font-weight:600}nav#TOC ul ul a{font-weight:400;color:var(--mut)}
+h1{font-size:20pt;color:var(--g);font-weight:800;margin:0 0 5mm;padding:0 0 3mm;border-bottom:3px solid var(--lime);page-break-before:always;page-break-after:avoid}
+nav#TOC ~ h1:first-of-type{page-break-before:avoid}
+h2{font-size:13pt;color:var(--g2);margin:8mm 0 3mm;padding-left:3.2mm;border-left:4px solid var(--lime);page-break-after:avoid}
+p{margin:0 0 3.2mm;orphans:3;widows:3}
+a{color:var(--g2)}
+code{font:9pt "DejaVu Sans Mono",monospace;background:#e8eefa;padding:.3mm 1.2mm;border-radius:1mm}
+ol,ul{margin:0 0 4mm;padding-left:6.5mm}li{margin:1.1mm 0}
+ol>li::marker{color:var(--g2);font-weight:700}
+blockquote{margin:4mm 0;padding:3mm 4.5mm;background:var(--soft);border-left:5px solid var(--g2);border-radius:0 2.5mm 2.5mm 0;color:#1c2a44;page-break-inside:avoid}
+blockquote p{margin:0}
+figure{margin:4.5mm 0 6mm;text-align:center;page-break-inside:avoid}
+figure img{max-width:100%;max-height:108mm;border:1px solid #c9d6ec;border-radius:2.5mm;box-shadow:0 2px 8px rgba(11,94,74,.18)}
+figcaption{font-size:8.3pt;color:var(--mut);margin-top:2mm;font-style:italic}
+table{width:100%;border-collapse:separate;border-spacing:0;margin:4mm 0 6mm;font-size:9pt;border:1px solid #c9d6ec;border-radius:2.5mm;overflow:hidden;page-break-inside:auto}
+tr{page-break-inside:avoid}
+thead th{background:var(--g);color:#fff;text-align:left;padding:2.2mm 3mm;font-weight:600}
+td{padding:2mm 3mm;border-top:1px solid #d9e2f2;vertical-align:top}
+tbody tr:nth-child(even) td{background:#f5f8fd}
+strong{color:#0b2a63}
+em{color:var(--mut)}
+
+/* Flowchart proses bisnis: gambar selebar halaman, tidak terpotong */
+img.alur, figure img.alur { width: 100%; max-width: 100%; max-height: 195mm; object-fit: contain; }
