@@ -34,6 +34,11 @@ class RapatController extends Controller
             return $this->render('full', ['meeting' => $meeting, 'reason' => 'config']);
         }
 
+        // Kembali dari "Gabung dengan Akun" (/admin/meeting/join-invite) saat kuota penuh.
+        if ($this->request->isGet && $this->request->get('penuh')) {
+            return $this->render('full', ['meeting' => $meeting, 'reason' => 'quota']);
+        }
+
         $form = new MeetingGuestForm();
         if (!($this->request->isPost && $form->load($this->request->post()) && $form->validate())) {
             return $this->render('form', ['meeting' => $meeting, 'form' => $form]);
