@@ -10,6 +10,7 @@ use Yii;
 use yii\data\ActiveDataProvider;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+use yii\helpers\Url;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 
@@ -24,6 +25,12 @@ class MeetingController extends Controller
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
+                    // Gabung lewat link undangan (/r/<kode>) cukup punya akun aktif.
+                    [
+                        'allow' => true,
+                        'actions' => ['join-invite'],
+                        'roles' => ['@'],
+                    ],
                     [
                         'allow' => true,
                         'roles' => ['@'],
@@ -153,6 +160,52 @@ class MeetingController extends Controller
             'model' => $model,
             'jwt' => $jwt,
             'displayName' => $name,
+        ]);
+    }
+
+    /**
+     * "Gabung dengan Akun" dari halaman tamu /r/<kode>: masuk rapat memakai akun yapendikra.
+     * Belum login → AccessControl mengarahkan ke login lalu kembali ke sini.
+     * Pemegang izin Rapat Online masuk sebagai moderator, akun lain sebagai peserta.
+     */
+    public function actionJoinInvite($code)
+    {
+        $model = Meeting::findOne(['invite_code' => (string) $code, 'allow_guest' => true]);
+        if ($model === null) {
+            throw new NotFoundHttpException('Link undangan tidak ditemukan atau sudah tidak berlaku.');
+        }
+
+        // Status belum/sudah selesai atau JaaS belum siap: halaman tamu yang menampilkan pesannya.
+        if ($model->getStatus() !== Meeting::STATUS_OPEN || !JaasService::isConfigured()) {
+            return $this->redirect($model->getInviteUrl());
+        }
+
+        /** @var User $user */
+        $user = Yii::$app->user->identity;
+        $name = $user->username;
+        $userKey = JaasService::keyForUser((int) $user->id);
+        $isModerator = $user->canAccess(User::PERM_MEETING);
+
+        if (!JaasService::claimSlot($userKey, $name, $model->id)) {
+            return $this->redirect($model->getInviteUrl() . '?penuh=1');
+        }
+
+        $jwt = JaasService::createToken(
+            $model,
+            $userKey,
+            $name,
+            (string) ($user->email ?? ''),
+            $isModerator,
+            JaasService::tokenExpiry($model)
+        );
+
+        $this->layout = 'blank';
+        return $this->render('@common/views/meeting/_room', [
+            'model' => $model,
+            'jwt' => $jwt,
+            'displayName' => $name,
+            'leaveUrl' => $isModerator ? Url::to(['view', 'id' => $model->id]) : $model->getInviteUrl(),
+            'moderator' => $isModerator,
         ]);
     }
 
