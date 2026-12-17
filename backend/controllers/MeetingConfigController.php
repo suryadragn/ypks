@@ -44,6 +44,18 @@ class MeetingConfigController extends Controller
 
     public function actionIndex()
     {
+        if ($this->request->isPost && $this->request->post('form') === 'recording') {
+            $folder = trim((string) $this->request->post('recording_folder', ''));
+            if ($folder !== '' && !MeetingConfig::isValidRecordingFolderUrl($folder)) {
+                Yii::$app->session->setFlash('error', 'Link folder rekaman harus link Google Drive (https://drive.google.com/...).');
+            } else {
+                MeetingConfig::set(MeetingConfig::KEY_MEET_AUTO_RECORD, $this->request->post('auto_record') ? '1' : '0');
+                MeetingConfig::set(MeetingConfig::KEY_MEET_RECORDING_FOLDER, $folder !== '' ? $folder : null);
+                Yii::$app->session->setFlash('success', 'Pengaturan rekaman disimpan. Rekam otomatis berlaku untuk rapat yang dibuat setelah ini.');
+            }
+            return $this->redirect(['index']);
+        }
+
         if ($this->request->isPost) {
             $provider = (string) $this->request->post('provider');
             if (!array_key_exists($provider, MeetingConfig::providers())) {
@@ -67,6 +79,8 @@ class MeetingConfigController extends Controller
             'jaasConfigured' => JaasService::isConfigured(),
             'used' => JaasService::usedThisMonth(),
             'limit' => JaasService::mauLimit(),
+            'autoRecord' => MeetingConfig::meetAutoRecord(),
+            'recordingFolder' => MeetingConfig::recordingFolderUrl(),
         ]);
     }
 

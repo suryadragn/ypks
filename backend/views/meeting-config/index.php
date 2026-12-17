@@ -13,6 +13,8 @@ use yii\helpers\Html;
 /** @var bool $jaasConfigured */
 /** @var int $used */
 /** @var int $limit */
+/** @var bool $autoRecord */
+/** @var string|null $recordingFolder */
 
 $this->title = 'Konfigurasi Rapat Online';
 $this->params['breadcrumbs'][] = ['label' => 'Rapat Online', 'url' => ['meeting/index']];
@@ -90,6 +92,36 @@ $tz = new DateTimeZone(Yii::$app->params['meeting.timezone']);
                         langganan Google One 2 TB / AI Pro supaya rapat tidak dibatasi 60 menit.</p>
                     <?= Html::a('<i class="fab fa-google mr-1"></i> Login Google', ['connect'], ['class' => 'btn btn-danger']) ?>
                 <?php endif; ?>
+            </div>
+        </div>
+
+        <div class="card card-outline card-danger shadow-sm">
+            <div class="card-header">
+                <h3 class="card-title fw-bold"><i class="fas fa-record-vinyl mr-2"></i>Rekaman Google Meet</h3>
+            </div>
+            <div class="card-body">
+                <?= Html::beginForm(['index'], 'post') ?>
+                <?= Html::hiddenInput('form', 'recording') ?>
+                <div class="custom-control custom-switch mb-3">
+                    <input type="checkbox" class="custom-control-input" id="auto-record" name="auto_record" value="1" <?= $autoRecord ? 'checked' : '' ?>>
+                    <label class="custom-control-label" for="auto-record">
+                        <strong>Rekam otomatis</strong>
+                        <small class="d-block text-muted">Rapat Google Meet yang dibuat setelah ini langsung merekam saat dimulai;
+                            file masuk folder <em>Meet Recordings</em> di Google Drive akun yang terhubung.</small>
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label for="recording-folder" class="mb-1">Link folder rekaman (Google Drive)</label>
+                    <input type="url" class="form-control" id="recording-folder" name="recording_folder"
+                           placeholder="https://drive.google.com/drive/folders/..." value="<?= Html::encode($recordingFolder ?? '') ?>">
+                    <small class="text-muted">Bagikan folder <em>Meet Recordings</em> di Drive (mis. "Siapa saja yang memiliki link: Viewer"),
+                        lalu tempel link-nya di sini. Tombol <em>Lihat Rekaman</em> muncul di halaman rapat.</small>
+                </div>
+                <?= Html::submitButton('<i class="fas fa-save mr-1"></i> Simpan', ['class' => 'btn btn-primary']) ?>
+                <?php if ($recordingFolder): ?>
+                    <?= Html::a('<i class="fab fa-google-drive mr-1"></i> Buka folder', $recordingFolder, ['class' => 'btn btn-outline-secondary ml-1', 'target' => '_blank', 'rel' => 'noopener']) ?>
+                <?php endif; ?>
+                <?= Html::endForm() ?>
             </div>
         </div>
     </div>

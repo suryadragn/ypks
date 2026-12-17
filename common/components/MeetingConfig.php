@@ -21,6 +21,8 @@ class MeetingConfig
     public const KEY_GOOGLE_REFRESH_TOKEN = 'google.refresh_token';
     public const KEY_GOOGLE_EMAIL = 'google.email';
     public const KEY_GOOGLE_CONNECTED_AT = 'google.connected_at';
+    public const KEY_MEET_AUTO_RECORD = 'meet.auto_record';
+    public const KEY_MEET_RECORDING_FOLDER = 'meet.recording_folder';
 
     /** @var array<string, string|null>|null */
     private static $cache;
@@ -81,5 +83,25 @@ class MeetingConfig
     public static function isMeet(): bool
     {
         return self::provider() === self::PROVIDER_MEET;
+    }
+
+    /** Ruang Google Meet baru dibuat dengan rekam otomatis (rekaman masuk Google Drive akun host). */
+    public static function meetAutoRecord(): bool
+    {
+        return self::get(self::KEY_MEET_AUTO_RECORD, '0') === '1';
+    }
+
+    /** Link folder Google Drive tempat rekaman (dibagikan admin), atau null. */
+    public static function recordingFolderUrl(): ?string
+    {
+        $url = trim((string) self::get(self::KEY_MEET_RECORDING_FOLDER, ''));
+        return $url !== '' ? $url : null;
+    }
+
+    /** Hanya link Google Drive https yang diterima sebagai folder rekaman. */
+    public static function isValidRecordingFolderUrl(string $url): bool
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        return strncmp($url, 'https://', 8) === 0 && in_array($host, ['drive.google.com', 'docs.google.com'], true);
     }
 }

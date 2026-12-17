@@ -48,10 +48,19 @@ $inviteUrl = $model->getInviteUrl();
                     semua peserta diberi tahu saat rekaman berjalan.
                 </small>
                 <?php else: ?>
+                <?php $folder = \common\components\MeetingConfig::recordingFolderUrl(); ?>
                 <small class="text-muted d-block mt-3">
-                    <i class="fas fa-record-vinyl mr-1"></i> Merekam: hanya akun Google pemilik rapat yang bisa merekam
-                    (menu <em>Aktivitas → Rekaman</em>); file tersimpan di Google Drive akun tersebut.
+                    <i class="fas fa-record-vinyl mr-1"></i>
+                    <?php if (\common\components\MeetingConfig::meetAutoRecord()): ?>
+                        Rekam otomatis aktif: rapat langsung direkam saat dimulai dan file masuk Google Drive akun host.
+                    <?php else: ?>
+                        Merekam: hanya akun Google pemilik rapat yang bisa merekam (menu <em>Aktivitas → Rekaman</em>);
+                        file tersimpan di Google Drive akun tersebut.
+                    <?php endif; ?>
                 </small>
+                <?php if ($folder): ?>
+                    <?= Html::a('<i class="fab fa-google-drive mr-1"></i> Lihat Rekaman', $folder, ['class' => 'btn btn-outline-danger btn-sm mt-2', 'target' => '_blank', 'rel' => 'noopener']) ?>
+                <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>

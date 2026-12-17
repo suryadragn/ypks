@@ -126,18 +126,35 @@ class GoogleMeetService
 
     /**
      * Buat ruang Google Meet baru. Mengembalikan link (https://meet.google.com/xxx-xxxx-xxx).
-     * Dicoba dengan akses "terbuka" (tamu tidak perlu menunggu disetujui); bila akun tidak
-     * mendukung pengaturan itu, ruang dibuat dengan pengaturan bawaan akun.
+     * Dicoba dengan akses "terbuka" (tamu tidak perlu menunggu disetujui) dan, bila diaktifkan di
+     * Konfigurasi, rekam otomatis. Bila akun menolak pengaturan itu, dicoba bertahap sampai
+     * pengaturan bawaan akun.
      * @throws Exception
      */
     public static function createSpace(): string
     {
         $token = self::accessToken();
-        try {
-            $res = self::request('POST', self::SPACES_URL, ['config' => ['accessType' => 'OPEN']], $token, true);
-        } catch (Exception $e) {
-            Yii::warning('spaces.create dengan accessType OPEN gagal, coba bawaan: ' . $e->getMessage(), __METHOD__);
-            $res = self::request('POST', self::SPACES_URL, new \stdClass(), $token, true);
+        $configs = [];
+        if (MeetingConfig::meetAutoRecord()) {
+            $configs[] = ['config' => [
+                'accessType' => 'OPEN',
+                'artifactConfig' => ['recordingConfig' => ['autoRecordingGeneration' => 'ON']],
+            ]];
+        }
+        $configs[] = ['config' => ['accessType' => 'OPEN']];
+        $configs[] = new \stdClass();
+
+        $res = null;
+        foreach ($configs as $i => $body) {
+            try {
+                $res = self::request('POST', self::SPACES_URL, $body, $token, true);
+                break;
+            } catch (Exception $e) {
+                if ($i === count($configs) - 1) {
+                    throw $e;
+                }
+                Yii::warning('spaces.create gagal (percobaan ' . ($i + 1) . '), coba pengaturan lebih sederhana: ' . $e->getMessage(), __METHOD__);
+            }
         }
         $uri = (string) ($res['meetingUri'] ?? '');
         if ($uri === '') {
