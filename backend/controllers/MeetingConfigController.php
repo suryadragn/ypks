@@ -81,6 +81,7 @@ class MeetingConfigController extends Controller
             'limit' => JaasService::mauLimit(),
             'autoRecord' => MeetingConfig::meetAutoRecord(),
             'recordingFolder' => MeetingConfig::recordingFolderUrl(),
+            'canManageCohosts' => GoogleMeetService::canManageCohosts(),
         ]);
     }
 

@@ -101,9 +101,10 @@ class MeetingController extends Controller
     {
         $model = $this->findModel($id);
 
+        $oldRecorder = $model->recorder_email;
         if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
             Yii::$app->session->setFlash('success', 'Rapat berhasil diperbarui.');
-            $this->prepareMeet($model);
+            $this->prepareMeet($model, $oldRecorder);
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -225,13 +226,22 @@ class MeetingController extends Controller
     }
 
     /** Mode Google Meet: siapkan link Meet sejak rapat dibuat/diubah (gagal = dicoba lagi saat masuk). */
-    private function prepareMeet(Meeting $model): void
+    private function prepareMeet(Meeting $model, ?string $oldRecorder = null): void
     {
         if (!MeetingConfig::isMeet()) {
             return;
         }
         try {
-            $model->ensureMeetUrl();
+            $hadUrl = !empty($model->meet_url);
+            \common\components\GoogleMeetService::$lastRecorderError = null;
+            $url = $model->ensureMeetUrl();
+            // Ruang lama: siapkan perekam bila email perekam baru diisi/diganti.
+            if ($hadUrl && $model->recorder_email && $model->recorder_email !== $oldRecorder) {
+                \common\components\GoogleMeetService::setupRecorder($url, $model->recorder_email);
+            }
+            if (\common\components\GoogleMeetService::$lastRecorderError) {
+                Yii::$app->session->setFlash('warning', \common\components\GoogleMeetService::$lastRecorderError);
+            }
         } catch (\Throwable $e) {
             Yii::error('Gagal membuat link Google Meet: ' . $e->getMessage(), __METHOD__);
             Yii::$app->session->setFlash('warning', 'Link Google Meet belum bisa dibuat: ' . $e->getMessage());

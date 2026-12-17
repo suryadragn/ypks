@@ -23,6 +23,7 @@ class MeetingConfig
     public const KEY_GOOGLE_CONNECTED_AT = 'google.connected_at';
     public const KEY_MEET_AUTO_RECORD = 'meet.auto_record';
     public const KEY_MEET_RECORDING_FOLDER = 'meet.recording_folder';
+    public const KEY_GOOGLE_SCOPE = 'google.scope';
 
     /** @var array<string, string|null>|null */
     private static $cache;

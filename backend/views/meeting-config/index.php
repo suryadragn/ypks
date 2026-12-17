@@ -15,6 +15,7 @@ use yii\helpers\Html;
 /** @var int $limit */
 /** @var bool $autoRecord */
 /** @var string|null $recordingFolder */
+/** @var bool $canManageCohosts */
 
 $this->title = 'Konfigurasi Rapat Online';
 $this->params['breadcrumbs'][] = ['label' => 'Rapat Online', 'url' => ['meeting/index']];
@@ -107,7 +108,8 @@ $tz = new DateTimeZone(Yii::$app->params['meeting.timezone']);
                     <label class="custom-control-label" for="auto-record">
                         <strong>Rekam otomatis</strong>
                         <small class="d-block text-muted">Rapat Google Meet yang dibuat setelah ini langsung merekam saat dimulai;
-                            file masuk folder <em>Meet Recordings</em> di Google Drive akun yang terhubung.</small>
+                            file masuk folder <em>Meet Recordings</em> di Google Drive akun yang terhubung.
+                            Rapat yang diberi <em>Email perekam</em> selalu direkam otomatis.</small>
                     </label>
                 </div>
                 <div class="form-group">
@@ -117,6 +119,11 @@ $tz = new DateTimeZone(Yii::$app->params['meeting.timezone']);
                     <small class="text-muted">Bagikan folder <em>Meet Recordings</em> di Drive (mis. "Siapa saja yang memiliki link: Viewer"),
                         lalu tempel link-nya di sini. Tombol <em>Lihat Rekaman</em> muncul di halaman rapat.</small>
                 </div>
+                <?php if ($googleConnected && !$canManageCohosts): ?>
+                    <div class="alert alert-warning small py-2"><i class="fas fa-exclamation-triangle mr-1"></i>
+                        Izin menambah co-host (email perekam) belum diberikan. Klik <strong>Login ulang</strong> di kartu Akun Google
+                        dan centang semua izin.</div>
+                <?php endif; ?>
                 <?= Html::submitButton('<i class="fas fa-save mr-1"></i> Simpan', ['class' => 'btn btn-primary']) ?>
                 <?php if ($recordingFolder): ?>
                     <?= Html::a('<i class="fab fa-google-drive mr-1"></i> Buka folder', $recordingFolder, ['class' => 'btn btn-outline-secondary ml-1', 'target' => '_blank', 'rel' => 'noopener']) ?>

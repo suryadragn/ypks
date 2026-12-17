@@ -51,7 +51,10 @@ $inviteUrl = $model->getInviteUrl();
                 <?php $folder = \common\components\MeetingConfig::recordingFolderUrl(); ?>
                 <small class="text-muted d-block mt-3">
                     <i class="fas fa-record-vinyl mr-1"></i>
-                    <?php if (\common\components\MeetingConfig::meetAutoRecord()): ?>
+                    <?php if ($model->recorder_email): ?>
+                        Rekam otomatis aktif. Perekam (co-host): <strong><?= Html::encode($model->recorder_email) ?></strong>;
+                        rekaman mulai saat dia atau host masuk lewat laptop/PC.
+                    <?php elseif (\common\components\MeetingConfig::meetAutoRecord()): ?>
                         Rekam otomatis aktif: rapat langsung direkam saat dimulai dan file masuk Google Drive akun host.
                     <?php else: ?>
                         Merekam: hanya akun Google pemilik rapat yang bisa merekam (menu <em>Aktivitas → Rekaman</em>);

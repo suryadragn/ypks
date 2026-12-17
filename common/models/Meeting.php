@@ -21,6 +21,7 @@ use yii\db\ActiveRecord;
  * @property bool $allow_guest
  * @property string|null $fallback_url  (lama, tidak dipakai lagi) link cadangan manual
  * @property string|null $meet_url  link Google Meet yang dibuat otomatis (mode Google Meet)
+ * @property string|null $recorder_email  akun Google yang dijadikan co-host perekam (mode Google Meet)
  * @property int|null $created_by
  * @property int $created_at
  * @property int $updated_at
@@ -52,6 +53,9 @@ class Meeting extends ActiveRecord
             ['end_at', 'validateEndAfterStart'],
             [['allow_guest'], 'boolean'],
             [['allow_guest'], 'default', 'value' => true],
+            [['recorder_email'], 'filter', 'filter' => fn($v) => $v === null ? null : (strtolower(trim((string) $v)) ?: null)],
+            [['recorder_email'], 'email'],
+            [['recorder_email'], 'string', 'max' => 255],
         ];
     }
 
@@ -65,6 +69,7 @@ class Meeting extends ActiveRecord
             'room_name' => 'Nama Room',
             'invite_code' => 'Kode Undangan',
             'allow_guest' => 'Izinkan tamu lewat link undangan',
+            'recorder_email' => 'Email perekam (akun Google)',
         ];
     }
 
@@ -158,7 +163,7 @@ class Meeting extends ActiveRecord
         if (!empty($this->meet_url)) {
             return (string) $this->meet_url;
         }
-        $url = \common\components\GoogleMeetService::createSpace();
+        $url = \common\components\GoogleMeetService::createSpace($this->recorder_email ?: null);
         $this->updateAttributes(['meet_url' => $url]);
         return $url;
     }

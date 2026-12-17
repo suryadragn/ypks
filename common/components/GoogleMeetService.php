@@ -22,7 +22,12 @@ class GoogleMeetService
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
     private const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
     private const SPACES_URL = 'https://meet.googleapis.com/v2/spaces';
-    private const SCOPES = 'openid email https://www.googleapis.com/auth/meetings.space.created';
+    private const SCOPES = 'openid email https://www.googleapis.com/auth/meetings.space.created'
+        . ' https://www.googleapis.com/auth/meetings.space.settings';
+    private const SCOPE_SETTINGS = 'meetings.space.settings';
+
+    /** Pesan kegagalan terakhir saat menyiapkan perekam (null bila berhasil). */
+    public static $lastRecorderError;
     private const CACHE_ACCESS_TOKEN = 'google-meet-access-token';
 
     public static function clientId(): string
@@ -97,6 +102,7 @@ class GoogleMeetService
         MeetingConfig::set(MeetingConfig::KEY_GOOGLE_REFRESH_TOKEN, $refresh);
         MeetingConfig::set(MeetingConfig::KEY_GOOGLE_EMAIL, $email);
         MeetingConfig::set(MeetingConfig::KEY_GOOGLE_CONNECTED_AT, (string) time());
+        MeetingConfig::set(MeetingConfig::KEY_GOOGLE_SCOPE, trim($scope));
 
         if (!empty($res['access_token'])) {
             Yii::$app->cache->set(self::CACHE_ACCESS_TOKEN, $res['access_token'], max(60, (int) ($res['expires_in'] ?? 3600) - 120));
@@ -119,6 +125,7 @@ class GoogleMeetService
         MeetingConfig::delete(MeetingConfig::KEY_GOOGLE_REFRESH_TOKEN);
         MeetingConfig::delete(MeetingConfig::KEY_GOOGLE_EMAIL);
         MeetingConfig::delete(MeetingConfig::KEY_GOOGLE_CONNECTED_AT);
+        MeetingConfig::delete(MeetingConfig::KEY_GOOGLE_SCOPE);
         if (MeetingConfig::get(MeetingConfig::KEY_PROVIDER) === MeetingConfig::PROVIDER_MEET) {
             MeetingConfig::set(MeetingConfig::KEY_PROVIDER, MeetingConfig::PROVIDER_JAAS);
         }
@@ -131,11 +138,11 @@ class GoogleMeetService
      * pengaturan bawaan akun.
      * @throws Exception
      */
-    public static function createSpace(): string
+    public static function createSpace(?string $recorderEmail = null): string
     {
         $token = self::accessToken();
         $configs = [];
-        if (MeetingConfig::meetAutoRecord()) {
+        if (MeetingConfig::meetAutoRecord() || $recorderEmail) {
             $configs[] = ['config' => [
                 'accessType' => 'OPEN',
                 'artifactConfig' => ['recordingConfig' => ['autoRecordingGeneration' => 'ON']],
@@ -160,7 +167,57 @@ class GoogleMeetService
         if ($uri === '') {
             throw new Exception('Google Meet tidak mengembalikan link rapat.');
         }
+        self::$lastRecorderError = null;
+        if ($recorderEmail) {
+            self::addCohost((string) ($res['name'] ?? ''), $recorderEmail, $token);
+        }
         return $uri;
+    }
+
+    /** Izin mengatur co-host sudah diberikan saat login Google. */
+    public static function canManageCohosts(): bool
+    {
+        return strpos(' ' . (string) MeetingConfig::get(MeetingConfig::KEY_GOOGLE_SCOPE, '') . ' ', self::SCOPE_SETTINGS) !== false;
+    }
+
+    /**
+     * Siapkan perekam untuk ruang Meet yang sudah ada (mis. rapat diedit dan email perekam diisi):
+     * nyalakan rekam otomatis lalu jadikan email itu co-host. Kegagalan dicatat di $lastRecorderError.
+     */
+    public static function setupRecorder(string $meetUrl, string $email): void
+    {
+        self::$lastRecorderError = null;
+        try {
+            $token = self::accessToken();
+            $code = trim((string) parse_url($meetUrl, PHP_URL_PATH), '/');
+            $space = self::request('GET', self::SPACES_URL . '/' . rawurlencode($code), [], $token, true);
+            $name = (string) ($space['name'] ?? '');
+            self::request('PATCH', 'https://meet.googleapis.com/v2/' . $name
+                . '?updateMask=config.artifactConfig.recordingConfig.autoRecordingGeneration',
+                ['config' => ['artifactConfig' => ['recordingConfig' => ['autoRecordingGeneration' => 'ON']]]], $token, true);
+            self::addCohost($name, $email, $token);
+        } catch (Exception $e) {
+            Yii::warning('Gagal menyiapkan perekam: ' . $e->getMessage(), __METHOD__);
+            self::$lastRecorderError = 'Rekam otomatis belum bisa disiapkan: ' . $e->getMessage();
+        }
+    }
+
+    /** Jadikan email co-host ruang Meet (spaces.members). Sudah terdaftar = dianggap berhasil. */
+    private static function addCohost(string $spaceName, string $email, string $token): void
+    {
+        if ($spaceName === '') {
+            return;
+        }
+        try {
+            self::request('POST', 'https://meet.googleapis.com/v2/' . $spaceName . '/members',
+                ['email' => $email, 'role' => 'COHOST'], $token, true);
+        } catch (Exception $e) {
+            if (strpos($e->getMessage(), 'Google API 409') === 0) {
+                return;
+            }
+            Yii::warning('Gagal menambah co-host ' . $email . ': ' . $e->getMessage(), __METHOD__);
+            self::$lastRecorderError = 'Email perekam ' . $email . ' belum bisa dijadikan co-host: ' . $e->getMessage();
+        }
     }
 
     /** @throws Exception */
@@ -220,12 +277,14 @@ class GoogleMeetService
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_CUSTOMREQUEST => $method,
-            CURLOPT_POSTFIELDS => $payload,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 20,
             CURLOPT_CONNECTTIMEOUT => 10,
         ]);
+        if ($method !== 'GET') {
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
+        }
         $raw = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $err = curl_error($ch);
