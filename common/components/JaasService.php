@@ -4,6 +4,7 @@ namespace common\components;
 
 use common\models\JaasUsage;
 use common\models\Meeting;
+use common\models\User;
 use Yii;
 use yii\base\InvalidConfigException;
 use yii\db\IntegrityException;
@@ -180,5 +181,29 @@ class JaasService
     private static function b64url(string $data): string
     {
         return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+    }
+
+    /**
+     * Kunci kuota untuk akun YPKS: memakai email akun, sama persis dengan kunci tamu,
+     * supaya orang yang masuk lewat akun maupun form umum dengan email yang sama hanya terhitung sekali.
+     * Akun tanpa email tetap per id user.
+     */
+    public static function keyForAccount(User $user): string
+    {
+        $email = trim((string) ($user->email ?? ''));
+        return $email !== '' ? self::keyForGuest($email) : self::keyForUser((int) $user->id);
+    }
+
+    /**
+     * Kunci kuota milik akun-akun YPKS (untuk label "Pengurus" di daftar peserta).
+     * @return array<string, true>
+     */
+    public static function accountKeys(): array
+    {
+        $keys = [];
+        foreach (User::find()->select(['id', 'email'])->all() as $user) {
+            $keys[self::keyForAccount($user)] = true;
+        }
+        return $keys;
     }
 }

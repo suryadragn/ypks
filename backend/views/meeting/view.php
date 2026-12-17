@@ -6,6 +6,7 @@ use yii\helpers\Html;
 /** @var yii\web\View $this */
 /** @var common\models\Meeting $model */
 /** @var common\models\JaasUsage[] $participants */
+/** @var array<string, true> $accountKeys kunci kuota milik akun YPKS */
 /** @var int $used */
 /** @var int $limit */
 
@@ -95,7 +96,7 @@ $inviteUrl = $model->getInviteUrl();
                         <?php foreach ($participants as $p): ?>
                             <tr>
                                 <td><?= Html::encode($p->display_name) ?></td>
-                                <td><?= strpos($p->user_key, 'u:') === 0 ? 'Pengurus' : 'Tamu' ?></td>
+                                <td><?= (strpos($p->user_key, 'u:') === 0 || isset($accountKeys[$p->user_key])) ? 'Pengurus' : 'Tamu' ?></td>
                                 <td><?= (new \DateTimeImmutable('@' . (int) $p->created_at))->setTimezone(Meeting::timezone())->format('d M Y H:i') ?> WIB</td>
                             </tr>
                         <?php endforeach; ?>

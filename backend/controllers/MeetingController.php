@@ -76,6 +76,7 @@ class MeetingController extends Controller
         return $this->render('view', [
             'model' => $model,
             'participants' => $participants,
+            'accountKeys' => JaasService::accountKeys(),
             'used' => JaasService::usedThisMonth(),
             'limit' => JaasService::mauLimit(),
         ]);
@@ -138,7 +139,7 @@ class MeetingController extends Controller
         /** @var User $user */
         $user = Yii::$app->user->identity;
         $name = $user->username;
-        $userKey = JaasService::keyForUser((int) $user->id);
+        $userKey = JaasService::keyForAccount($user);
 
         if (!JaasService::claimSlot($userKey, $name, $model->id)) {
             Yii::$app->session->setFlash('error', 'Kuota rapat online bulan ini sudah penuh (' . JaasService::mauLimit() . ' orang). '
@@ -183,7 +184,7 @@ class MeetingController extends Controller
         /** @var User $user */
         $user = Yii::$app->user->identity;
         $name = $user->username;
-        $userKey = JaasService::keyForUser((int) $user->id);
+        $userKey = JaasService::keyForAccount($user);
         $isModerator = $user->canAccess(User::PERM_MEETING);
 
         if (!JaasService::claimSlot($userKey, $name, $model->id)) {
