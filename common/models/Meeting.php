@@ -9,7 +9,7 @@ use yii\behaviors\TimestampBehavior;
 use yii\db\ActiveRecord;
 
 /**
- * Jadwal rapat online (JaaS).
+ * Jadwal rapat online (JaaS atau Google Meet, lihat Konfigurasi Rapat Online).
  *
  * @property int $id
  * @property string $title
@@ -19,7 +19,8 @@ use yii\db\ActiveRecord;
  * @property string $room_name
  * @property string $invite_code
  * @property bool $allow_guest
- * @property string|null $fallback_url  link cadangan (mis. Google Meet) bila kuota JaaS penuh
+ * @property string|null $fallback_url  (lama, tidak dipakai lagi) link cadangan manual
+ * @property string|null $meet_url  link Google Meet yang dibuat otomatis (mode Google Meet)
  * @property int|null $created_by
  * @property int $created_at
  * @property int $updated_at
@@ -51,8 +52,6 @@ class Meeting extends ActiveRecord
             ['end_at', 'validateEndAfterStart'],
             [['allow_guest'], 'boolean'],
             [['allow_guest'], 'default', 'value' => true],
-            [['fallback_url'], 'url', 'defaultScheme' => 'https'],
-            [['fallback_url'], 'string', 'max' => 255],
         ];
     }
 
@@ -66,7 +65,6 @@ class Meeting extends ActiveRecord
             'room_name' => 'Nama Room',
             'invite_code' => 'Kode Undangan',
             'allow_guest' => 'Izinkan tamu lewat link undangan',
-            'fallback_url' => 'Link Cadangan (Google Meet)',
         ];
     }
 
@@ -149,6 +147,20 @@ class Meeting extends ActiveRecord
             return self::STATUS_FINISHED;
         }
         return self::STATUS_OPEN;
+    }
+
+    /**
+     * Link Google Meet rapat ini; dibuat lewat Google Meet API bila belum ada.
+     * @throws \yii\base\Exception bila akun Google belum terhubung atau API gagal
+     */
+    public function ensureMeetUrl(): string
+    {
+        if (!empty($this->meet_url)) {
+            return (string) $this->meet_url;
+        }
+        $url = \common\components\GoogleMeetService::createSpace();
+        $this->updateAttributes(['meet_url' => $url]);
+        return $url;
     }
 
     public function getInviteUrl(): string

@@ -22,16 +22,7 @@ $this->registerMetaTag(['name' => 'robots', 'content' => 'noindex, nofollow']);
                 <?php endif; ?>
             </div>
 
-            <?php if ($meeting->fallback_url): ?>
-                <p class="mb-3">Silakan bergabung melalui link cadangan berikut:</p>
-                <?= Html::a('<i class="fas fa-external-link-alt me-1"></i> Gabung lewat Link Cadangan', $meeting->fallback_url, [
-                    'class' => 'btn btn-success btn-lg w-100',
-                    'target' => '_blank',
-                    'rel' => 'noopener',
-                ]) ?>
-            <?php else: ?>
-                <p class="mb-0 text-muted">Silakan hubungi panitia rapat untuk link alternatif.</p>
-            <?php endif; ?>
+            <p class="mb-0 text-muted">Silakan hubungi panitia rapat.</p>
         </div>
     </div>
 </div>

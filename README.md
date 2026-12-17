@@ -77,10 +77,18 @@ Untuk login ke Dashboard Admin, silakan gunakan akun yang sudah didaftarkan lewa
 
 ---
 
-## 🎥 Rapat Online (JaaS / Jitsi)
+## 🎥 Rapat Online (JaaS atau Google Meet)
 Menu **Rapat Online** di admin untuk membuat jadwal rapat, membagikan link undangan tamu (`/r/<kode>`),
-dan masuk sebagai moderator. Video call berjalan di server 8x8 (JaaS), jadi tidak perlu membuka port UDP dan aman di belakang proxy Cloudflare.
+dan masuk rapat. Layanan dipilih di menu **Konfigurasi Rapat Online**:
 
+- **JaaS (Free tier)**: ruang rapat 8x8 tertanam di halaman, tanpa batas durasi, kuota gratis per perangkat.
+- **Google Meet (Google One)**: link Meet dibuat otomatis lewat Google Meet API dari akun Google yang dihubungkan
+  (Google One 2 TB / AI Pro: 100 peserta, 24 jam). Peserta diarahkan ke Google Meet.
+
+Halaman tamu: tombol **Gabung dengan Akun** (login admin, lalu langsung masuk; pemegang izin Rapat Online jadi
+moderator di JaaS) atau **Gabung Sekarang (Umum)** dengan mengisi nama saja.
+
+### Setup JaaS
 1. Daftar akun JaaS (paket Developer gratis, maks 25 pengguna aktif/bulan) di https://jaas.8x8.vc.
 2. Di dashboard JaaS buat **API Key**, unduh private key-nya, simpan di server **di luar git**, misalnya `secrets/jaas.pk`.
 3. Tambahkan ke `.env`:
@@ -92,11 +100,28 @@ dan masuk sebagai moderator. Video call berjalan di server 8x8 (JaaS), jadi tida
    MEETING_PUBLIC_URL=https://rapat.yapendikra.org
    MEETING_TIMEZONE=Asia/Jakarta
    ```
-4. Jalankan migrasi `php yii migrate` (membuat tabel `meeting`, `jaas_usage`, dan izin `meeting`).
-5. Beri izin **Rapat Online** ke akun pengurus di menu Verifikasi Akun (superadmin otomatis punya akses).
 
-Kuota: dicatat per identitas **per browser** per bulan di `jaas_usage` (pengurus = akun admin, tamu = email, browser = cookie `ypks_rapat_perangkat`), karena JaaS menghitung MAU per perangkat. Batas default 20 (`JAAS_MAU_LIMIT`).
-Bila sudah mencapai `JAAS_MAU_LIMIT`, peserta baru tidak diberi token dan diarahkan ke **link cadangan** (mis. Google Meet) yang diisi per rapat.
+Kuota JaaS dicatat **per browser** per bulan di `jaas_usage` (cookie `ypks_rapat_perangkat`), sama seperti JaaS
+menghitung MAU per perangkat: masuk lewat akun atau form umum dari browser yang sama = 1. Bila mencapai
+`JAAS_MAU_LIMIT`, peserta baru ditolak dengan pesan kuota penuh; admin bisa pindah ke Google Meet.
+
+### Setup Google Meet
+1. Di https://console.cloud.google.com buat project, aktifkan **Google Meet REST API**.
+2. **OAuth consent screen**: tipe External, tambahkan scope `.../auth/meetings.space.created`, lalu
+   **Publish app** (status *In production*). Jangan dibiarkan *Testing*: di status itu izin kedaluwarsa tiap 7 hari.
+   Aplikasi tidak perlu diverifikasi Google; saat login muncul peringatan "aplikasi belum diverifikasi", pilih lanjutkan.
+3. **Credentials → OAuth client ID** tipe *Web application*, Authorized redirect URI:
+   `https://rapat.yapendikra.org/admin/meeting-config/callback` (mengikuti `MEETING_PUBLIC_URL`).
+4. Tambahkan ke `.env`:
+   ```env
+   GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=xxxxxxxx
+   ```
+5. Di admin buka **Konfigurasi Rapat Online → Login Google** dengan akun Google One/AI Pro, lalu pilih Google Meet.
+
+### Umum
+1. Jalankan migrasi `php yii migrate` (tabel `meeting`, `jaas_usage`, `meeting_setting`, izin `meeting`).
+2. Beri izin **Rapat Online** ke akun pengurus di menu Verifikasi Akun (superadmin otomatis punya akses).
 
 ---
 

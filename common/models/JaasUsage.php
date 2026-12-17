@@ -9,7 +9,8 @@ use yii\db\ActiveRecord;
  *
  * @property int $id
  * @property string $period    YYYY-MM (UTC)
- * @property string $user_key  g:<hash email> (tamu & akun ber-email) atau u:<id user> (akun tanpa email)
+ * @property string $user_key  d:<penanda browser> (JaaS, per perangkat), m:<rapat>:<siapa>:<browser> (Google Meet, tidak dihitung kuota); data lama u:/g:
+ * @property int|null $user_id  akun YPKS yang masuk (null = tamu)
  * @property string|null $display_name
  * @property int|null $meeting_id
  * @property int $created_at

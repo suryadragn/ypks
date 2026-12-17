@@ -6,9 +6,9 @@ use yii\helpers\Html;
 /** @var yii\web\View $this */
 /** @var common\models\Meeting $model */
 /** @var common\models\JaasUsage[] $participants */
-/** @var array<string, true> $accountKeys kunci kuota milik akun YPKS */
 /** @var int $used */
 /** @var int $limit */
+/** @var string $provider jaas|meet */
 
 $this->title = $model->title;
 $this->params['breadcrumbs'][] = ['label' => 'Rapat Online', 'url' => ['index']];
@@ -18,10 +18,6 @@ $status = $model->getStatus();
 $inviteUrl = $model->getInviteUrl();
 ?>
 <?= $this->render('_flash') ?>
-
-<?php if ($used >= $limit && $status !== Meeting::STATUS_FINISHED): ?>
-    <?= $this->render('_bridge_guide', ['used' => $used, 'limit' => $limit, 'model' => $model]) ?>
-<?php endif; ?>
 
 <div class="row">
     <div class="col-lg-7">
@@ -45,11 +41,18 @@ $inviteUrl = $model->getInviteUrl();
                     <?php endif; ?>
                     <?= Html::a('<i class="fas fa-edit mr-1"></i> Edit', ['update', 'id' => $model->id], ['class' => 'btn btn-info']) ?>
                 </div>
+                <?php if ($provider === \common\components\MeetingConfig::PROVIDER_JAAS): ?>
                 <small class="text-muted d-block mt-3">
                     <i class="fas fa-record-vinyl mr-1"></i> Merekam: di dalam rapat buka menu <em>⋯ → Mulai merekam</em>,
                     pilih simpan ke komputer. Gunakan Chrome/Edge di laptop; file tersimpan di komputer moderator dan
                     semua peserta diberi tahu saat rekaman berjalan.
                 </small>
+                <?php else: ?>
+                <small class="text-muted d-block mt-3">
+                    <i class="fas fa-record-vinyl mr-1"></i> Merekam: hanya akun Google pemilik rapat yang bisa merekam
+                    (menu <em>Aktivitas → Rekaman</em>); file tersimpan di Google Drive akun tersebut.
+                </small>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -64,7 +67,7 @@ $inviteUrl = $model->getInviteUrl();
                         </div>
                     </div>
                     <small class="text-muted d-block mt-2">
-                        Tamu mengisi nama dan email, lalu masuk sebagai peserta biasa. Link hanya bisa dipakai
+                        Tamu cukup mengisi nama, lalu masuk sebagai peserta biasa. Link hanya bisa dipakai
                         <?= (int) Yii::$app->params['meeting.openBeforeMinutes'] ?> menit sebelum mulai sampai rapat selesai.
                     </small>
                     <?= Html::a('<i class="fas fa-sync-alt mr-1"></i> Buat link baru', ['reset-invite', 'id' => $model->id], [
@@ -75,10 +78,6 @@ $inviteUrl = $model->getInviteUrl();
                     <p class="mb-0 text-muted">Tamu tidak diizinkan. Hanya akun admin dengan izin Rapat Online yang bisa masuk.</p>
                 <?php endif; ?>
 
-                <?php if ($model->fallback_url): ?>
-                    <hr>
-                    <p class="mb-0"><strong>Link cadangan:</strong> <?= Html::a(Html::encode($model->fallback_url), $model->fallback_url, ['target' => '_blank', 'rel' => 'noopener']) ?></p>
-                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -96,14 +95,14 @@ $inviteUrl = $model->getInviteUrl();
                         <?php foreach ($participants as $p): ?>
                             <tr>
                                 <td><?= Html::encode($p->display_name) ?></td>
-                                <td><?= (strpos($p->user_key, 'u:') === 0 || isset($accountKeys[$p->user_key])) ? 'Pengurus' : 'Tamu' ?></td>
+                                <td><?= \common\components\JaasService::isAccountRow($p) ? 'Pengurus' : 'Tamu' ?></td>
                                 <td><?= (new \DateTimeImmutable('@' . (int) $p->created_at))->setTimezone(Meeting::timezone())->format('d M Y H:i') ?> WIB</td>
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
                     </table>
                     <small class="text-muted d-block p-2">
-                        Satu baris per perangkat/browser yang masuk bulan itu (untuk kuota), bukan absensi lengkap.
+                        Satu baris per perangkat/browser yang masuk bulan itu, bukan absensi lengkap.
                         Nama yang sama bisa muncul dua kali bila orang itu masuk dari dua perangkat.
                     </small>
                 <?php endif; ?>

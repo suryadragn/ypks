@@ -20,4 +20,8 @@ return [
     'meeting.publicBaseUrl' => rtrim(getenv('MEETING_PUBLIC_URL') ?: 'https://rapat.yapendikra.org', '/'),
     'meeting.timezone' => getenv('MEETING_TIMEZONE') ?: 'Asia/Jakarta',
     'meeting.openBeforeMinutes' => 30, // tamu boleh masuk 30 menit sebelum jadwal mulai
+
+    // Rapat Online via Google Meet API (OAuth client dari Google Cloud Console). Rahasia dari .env.
+    'google.clientId' => getenv('GOOGLE_CLIENT_ID') ?: '',
+    'google.clientSecret' => getenv('GOOGLE_CLIENT_SECRET') ?: '',
 ];
