@@ -16,7 +16,7 @@ return [
     'jaas.appId' => getenv('JAAS_APP_ID') ?: '',
     'jaas.apiKeyId' => getenv('JAAS_API_KEY_ID') ?: '',            // "Key ID" dari dashboard JaaS (tanpa prefix appId)
     'jaas.privateKeyPath' => getenv('JAAS_PRIVATE_KEY_PATH') ?: '', // path file .pk / .pem, di luar git
-    'jaas.mauLimit' => (int) (getenv('JAAS_MAU_LIMIT') ?: 22),      // batas aman di bawah 25 MAU gratis
+    'jaas.mauLimit' => (int) (getenv('JAAS_MAU_LIMIT') ?: 20),      // batas aman di bawah 25 MAU gratis (JaaS menghitung per perangkat)
     'meeting.publicBaseUrl' => rtrim(getenv('MEETING_PUBLIC_URL') ?: 'https://rapat.yapendikra.org', '/'),
     'meeting.timezone' => getenv('MEETING_TIMEZONE') ?: 'Asia/Jakarta',
     'meeting.openBeforeMinutes' => 30, // tamu boleh masuk 30 menit sebelum jadwal mulai

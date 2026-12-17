@@ -30,13 +30,14 @@ $barClass = $percent >= 90 ? 'bg-danger' : ($percent >= 70 ? 'bg-warning' : 'bg-
     <div class="card-body py-3">
         <div class="d-flex justify-content-between mb-1">
             <strong><i class="fas fa-users mr-1"></i> Kuota pengguna bulan ini (<?= gmdate('M Y') ?>)</strong>
-            <span><?= $used ?> / <?= $limit ?> orang</span>
+            <span><?= $used ?> / <?= $limit ?> perangkat</span>
         </div>
         <div class="progress" style="height: 10px;">
             <div class="progress-bar <?= $barClass ?>" style="width: <?= $percent ?>%"></div>
         </div>
         <small class="text-muted">
-            Satu orang dihitung sekali per bulan, berapa kali pun ikut rapat. Kalau penuh, peserta baru diarahkan ke link cadangan.
+            Dihitung per perangkat/browser per bulan, sama seperti JaaS: orang yang ikut dari laptop dan HP terhitung 2.
+            Berapa kali pun ikut rapat dari perangkat yang sama tetap 1. Kalau penuh, peserta baru diarahkan ke link cadangan.
         </small>
     </div>
 </div>

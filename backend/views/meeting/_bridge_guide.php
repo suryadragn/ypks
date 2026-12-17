@@ -19,7 +19,7 @@ $fallback = $model ? $model->fallback_url : null;
     <div class="card-header">
         <h3 class="card-title fw-bold text-danger">
             <i class="fas fa-exclamation-circle mr-1"></i>
-            Kuota JaaS bulan ini penuh (<?= (int) $used ?> / <?= (int) $limit ?> orang)
+            Kuota JaaS bulan ini penuh (<?= (int) $used ?> / <?= (int) $limit ?> perangkat)
         </h3>
         <div class="card-tools">
             <button type="button" class="btn btn-tool" data-card-widget="collapse"><i class="fas fa-minus"></i></button>
@@ -50,8 +50,8 @@ $fallback = $model ? $model->fallback_url : null;
         <p class="text-muted small mb-2">
             Dipakai bila sebagian peserta sudah terlanjur di JaaS dan sebagian lain hanya bisa lewat Meet.
             Butuh <strong>satu laptop khusus jembatan</strong> dengan Chrome/Edge versi terbaru dan internet stabil.
-            Akun admin yang dipakai harus <strong>sudah pernah masuk JaaS bulan ini</strong> (orang yang sudah tercatat
-            tetap boleh masuk walau kuota penuh).
+            Laptop jembatan harus <strong>sudah pernah dipakai masuk JaaS bulan ini</strong> dengan akun admin dan
+            browser yang sama (perangkat yang sudah tercatat tetap boleh masuk walau kuota penuh).
         </p>
         <ol class="pl-3">
             <li class="mb-2">

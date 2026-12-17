@@ -13,6 +13,10 @@ use yii\db\IntegrityException;
  *  - membuat token JWT (RS256) untuk masuk room,
  *  - mengunci kuota pengguna unik per bulan agar tidak lewat paket gratis.
  *
+ * JaaS menghitung MAU per perangkat/browser (penanda di local storage), bukan per akun:
+ * satu orang yang masuk dari laptop dan HP terhitung 2. Karena itu kuota di sini juga dicatat
+ * per (identitas, browser) memakai cookie penanda browser yang tahan lama.
+ *
  * Konfigurasi di common/config/params.php (nilai dari .env):
  *  JAAS_APP_ID, JAAS_API_KEY_ID, JAAS_PRIVATE_KEY_PATH, JAAS_MAU_LIMIT.
  */
@@ -27,7 +31,7 @@ class JaasService
 
     public static function mauLimit(): int
     {
-        return max(0, (int) (Yii::$app->params['jaas.mauLimit'] ?? 22));
+        return max(0, (int) (Yii::$app->params['jaas.mauLimit'] ?? 20));
     }
 
     public static function isConfigured(): bool
@@ -49,21 +53,51 @@ class JaasService
         return (int) JaasUsage::find()->where(['period' => self::currentPeriod()])->count();
     }
 
-    /** Kunci identitas untuk user admin YPKS. */
-    public static function keyForUser(int $userId): string
+    public const DEVICE_COOKIE = 'ypks_rapat_perangkat';
+    private const DEVICE_COOKIE_DAYS = 400;
+
+    /**
+     * Penanda browser (32 heksa) dari cookie; dibuat baru bila belum ada/tidak valid.
+     * Cookie mentah (bukan cookie Yii) supaya terbaca sama oleh frontend (/r/...) dan backend (/admin).
+     */
+    public static function deviceId(): string
     {
-        return 'u:' . $userId;
+        $id = (string) ($_COOKIE[self::DEVICE_COOKIE] ?? '');
+        if (preg_match('/^[a-f0-9]{32}$/', $id)) {
+            return $id;
+        }
+        $id = bin2hex(random_bytes(16));
+        $request = Yii::$app->request;
+        $secure = ($request instanceof \yii\web\Request && $request->isSecureConnection)
+            || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+        if (!headers_sent()) {
+            setcookie(self::DEVICE_COOKIE, $id, [
+                'expires' => time() + self::DEVICE_COOKIE_DAYS * 86400,
+                'path' => '/',
+                'secure' => $secure,
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+        $_COOKIE[self::DEVICE_COOKIE] = $id;
+        return $id;
     }
 
-    /** Kunci identitas untuk tamu: berdasarkan email, supaya orang yang sama tidak dihitung dua kali. */
+    /** Kunci kuota untuk user admin YPKS: per akun per browser. */
+    public static function keyForUser(int $userId): string
+    {
+        return 'u:' . $userId . ':' . substr(self::deviceId(), 0, 16);
+    }
+
+    /** Kunci kuota untuk tamu: per email per browser. */
     public static function keyForGuest(string $email): string
     {
-        return 'g:' . substr(hash('sha256', strtolower(trim($email))), 0, 40);
+        return 'g:' . substr(hash('sha256', strtolower(trim($email))), 0, 24) . ':' . substr(self::deviceId(), 0, 16);
     }
 
     /**
      * Klaim satu slot kuota bulan ini untuk $userKey.
-     * Mengembalikan true bila orang ini sudah tercatat bulan ini atau slot masih tersedia.
+     * Mengembalikan true bila kunci ini (identitas + browser) sudah tercatat bulan ini atau slot masih tersedia.
      */
     public static function claimSlot(string $userKey, string $displayName, ?int $meetingId): bool
     {

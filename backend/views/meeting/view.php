@@ -102,7 +102,8 @@ $inviteUrl = $model->getInviteUrl();
                         </tbody>
                     </table>
                     <small class="text-muted d-block p-2">
-                        Dicatat saat pertama kali masuk di bulan itu (untuk kuota), bukan absensi lengkap.
+                        Satu baris per perangkat/browser yang masuk bulan itu (untuk kuota), bukan absensi lengkap.
+                        Nama yang sama bisa muncul dua kali bila orang itu masuk dari dua perangkat.
                     </small>
                 <?php endif; ?>
             </div>

@@ -134,7 +134,7 @@ class MeetingController extends Controller
         $userKey = JaasService::keyForUser((int) $user->id);
 
         if (!JaasService::claimSlot($userKey, $name, $model->id)) {
-            Yii::$app->session->setFlash('error', 'Kuota rapat online bulan ini sudah penuh (' . JaasService::mauLimit() . ' orang). '
+            Yii::$app->session->setFlash('error', 'Kuota rapat online bulan ini sudah penuh (' . JaasService::mauLimit() . ' perangkat). '
                 . ($model->fallback_url ? 'Gunakan link cadangan rapat ini.' : 'Isi link cadangan (Google Meet) pada rapat ini.'));
             return $this->redirect(['view', 'id' => $model->id]);
         }

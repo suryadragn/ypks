@@ -88,14 +88,14 @@ dan masuk sebagai moderator. Video call berjalan di server 8x8 (JaaS), jadi tida
    JAAS_APP_ID=vpaas-magic-cookie-xxxxxxxx
    JAAS_API_KEY_ID=xxxxxx            # Key ID (boleh juga format lengkap appId/keyId)
    JAAS_PRIVATE_KEY_PATH=/app/secrets/jaas.pk
-   JAAS_MAU_LIMIT=22                 # batas aman di bawah 25 MAU gratis
+   JAAS_MAU_LIMIT=20                 # batas aman di bawah 25 MAU gratis (dihitung per perangkat)
    MEETING_PUBLIC_URL=https://rapat.yapendikra.org
    MEETING_TIMEZONE=Asia/Jakarta
    ```
 4. Jalankan migrasi `php yii migrate` (membuat tabel `meeting`, `jaas_usage`, dan izin `meeting`).
 5. Beri izin **Rapat Online** ke akun pengurus di menu Verifikasi Akun (superadmin otomatis punya akses).
 
-Kuota: setiap orang (pengurus = akun admin, tamu = email) dicatat sekali per bulan di `jaas_usage`.
+Kuota: dicatat per identitas **per browser** per bulan di `jaas_usage` (pengurus = akun admin, tamu = email, browser = cookie `ypks_rapat_perangkat`), karena JaaS menghitung MAU per perangkat. Batas default 20 (`JAAS_MAU_LIMIT`).
 Bila sudah mencapai `JAAS_MAU_LIMIT`, peserta baru tidak diberi token dan diarahkan ke **link cadangan** (mis. Google Meet) yang diisi per rapat.
 
 ---
