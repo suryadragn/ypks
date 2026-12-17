@@ -30,11 +30,6 @@ $toInput = static function ($value) {
 
         <?= $form->field($model, 'allow_guest')->checkbox() ?>
 
-        <?= $form->field($model, 'fallback_url')->textInput([
-            'maxlength' => true,
-            'placeholder' => 'https://meet.google.com/xxx-xxxx-xxx (opsional)',
-        ])->hint('Ditampilkan ke peserta kalau kuota rapat online bulan ini sudah penuh.') ?>
-
         <div class="d-flex justify-content-between mt-4">
             <?= Html::a('<i class="fas fa-arrow-left mr-1"></i> Kembali', ['index'], ['class' => 'btn btn-secondary']) ?>
             <?= Html::submitButton('<i class="fas fa-save mr-1"></i> Simpan', ['class' => 'btn btn-primary']) ?>

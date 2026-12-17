@@ -13,6 +13,10 @@ use yii\db\IntegrityException;
  *  - membuat token JWT (RS256) untuk masuk room,
  *  - mengunci kuota pengguna unik per bulan agar tidak lewat paket gratis.
  *
+ * JaaS menghitung MAU per perangkat/browser (penanda di local storage), bukan per akun:
+ * satu orang yang masuk dari laptop dan HP terhitung 2. Karena itu kuota di sini juga dicatat
+ * per (identitas, browser) memakai cookie penanda browser yang tahan lama.
+ *
  * Konfigurasi di common/config/params.php (nilai dari .env):
  *  JAAS_APP_ID, JAAS_API_KEY_ID, JAAS_PRIVATE_KEY_PATH, JAAS_MAU_LIMIT.
  */
@@ -27,7 +31,7 @@ class JaasService
 
     public static function mauLimit(): int
     {
-        return max(0, (int) (Yii::$app->params['jaas.mauLimit'] ?? 22));
+        return max(0, (int) (Yii::$app->params['jaas.mauLimit'] ?? 20));
     }
 
     public static function isConfigured(): bool
@@ -46,39 +50,102 @@ class JaasService
 
     public static function usedThisMonth(): int
     {
-        return (int) JaasUsage::find()->where(['period' => self::currentPeriod()])->count();
+        return (int) JaasUsage::find()
+            ->where(['period' => self::currentPeriod()])
+            ->andWhere(['not like', 'user_key', self::MEET_PREFIX . '%', false])
+            ->count();
     }
 
-    /** Kunci identitas untuk user admin YPKS. */
-    public static function keyForUser(int $userId): string
+    public const DEVICE_COOKIE = 'ypks_rapat_perangkat';
+    private const DEVICE_COOKIE_DAYS = 400;
+
+    /**
+     * Penanda browser (32 heksa) dari cookie; dibuat baru bila belum ada/tidak valid.
+     * Cookie mentah (bukan cookie Yii) supaya terbaca sama oleh frontend (/r/...) dan backend (/admin).
+     */
+    public static function deviceId(): string
     {
-        return 'u:' . $userId;
+        $id = (string) ($_COOKIE[self::DEVICE_COOKIE] ?? '');
+        if (preg_match('/^[a-f0-9]{32}$/', $id)) {
+            return $id;
+        }
+        $id = bin2hex(random_bytes(16));
+        $request = Yii::$app->request;
+        $secure = ($request instanceof \yii\web\Request && $request->isSecureConnection)
+            || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+        if (!headers_sent()) {
+            setcookie(self::DEVICE_COOKIE, $id, [
+                'expires' => time() + self::DEVICE_COOKIE_DAYS * 86400,
+                'path' => '/',
+                'secure' => $secure,
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
+        $_COOKIE[self::DEVICE_COOKIE] = $id;
+        return $id;
     }
 
-    /** Kunci identitas untuk tamu: berdasarkan email, supaya orang yang sama tidak dihitung dua kali. */
-    public static function keyForGuest(string $email): string
+    /**
+     * Kunci kuota: per browser/perangkat saja, sama seperti JaaS menghitung MAU.
+     * Masuk lewat akun maupun form umum dari browser yang sama = 1 kunci.
+     */
+    public static function keyForDevice(): string
     {
-        return 'g:' . substr(hash('sha256', strtolower(trim($email))), 0, 40);
+        return 'd:' . substr(self::deviceId(), 0, 24);
+    }
+
+    /** Awalan baris peserta Google Meet di jaas_usage (tidak dihitung kuota JaaS). */
+    public const MEET_PREFIX = 'm:';
+
+    /**
+     * Catat peserta rapat Google Meet di daftar "Peserta tercatat" (tanpa kuota).
+     * Satu baris per rapat per nama per browser per bulan.
+     */
+    public static function recordMeetParticipant(int $meetingId, string $displayName, ?int $userId = null): void
+    {
+        $who = $userId !== null ? 'u' . $userId : substr(hash('sha256', mb_strtolower(trim($displayName))), 0, 16);
+        $key = self::MEET_PREFIX . $meetingId . ':' . $who . ':' . substr(self::deviceId(), 0, 12);
+        try {
+            $exists = JaasUsage::find()->where(['period' => self::currentPeriod(), 'user_key' => $key])->exists();
+            if (!$exists) {
+                (new JaasUsage([
+                    'period' => self::currentPeriod(),
+                    'user_key' => mb_substr($key, 0, 80),
+                    'display_name' => mb_substr($displayName, 0, 150),
+                    'meeting_id' => $meetingId,
+                    'user_id' => $userId,
+                    'created_at' => time(),
+                ]))->save(false);
+            }
+        } catch (\Throwable $e) {
+            Yii::warning('Gagal mencatat peserta Meet: ' . $e->getMessage(), __METHOD__);
+        }
     }
 
     /**
      * Klaim satu slot kuota bulan ini untuk $userKey.
-     * Mengembalikan true bila orang ini sudah tercatat bulan ini atau slot masih tersedia.
+     * Mengembalikan true bila kunci ini (identitas + browser) sudah tercatat bulan ini atau slot masih tersedia.
      */
-    public static function claimSlot(string $userKey, string $displayName, ?int $meetingId): bool
+    public static function claimSlot(string $userKey, string $displayName, ?int $meetingId, ?int $userId = null): bool
     {
         $period = self::currentPeriod();
         $db = JaasUsage::getDb();
         $tx = $db->beginTransaction();
         try {
-            $exists = JaasUsage::find()->where(['period' => $period, 'user_key' => $userKey])->exists();
-            if ($exists) {
+            $existing = JaasUsage::find()->where(['period' => $period, 'user_key' => $userKey])->one();
+            if ($existing !== null) {
+                // Browser yang sama dipakai login akun: tandai sebagai pengurus.
+                if ($userId !== null && $existing->user_id === null) {
+                    $existing->updateAttributes(['user_id' => $userId]);
+                }
                 $tx->commit();
                 return true;
             }
 
             // Kunci baris periode ini supaya dua orang yang masuk bersamaan tidak sama-sama lolos.
-            $sql = 'SELECT id FROM ' . $db->quoteTableName(JaasUsage::tableName()) . ' WHERE period = :p';
+            $sql = 'SELECT id FROM ' . $db->quoteTableName(JaasUsage::tableName())
+                . " WHERE period = :p AND user_key NOT LIKE '" . self::MEET_PREFIX . "%'";
             if (in_array($db->driverName, ['mysql', 'pgsql'], true)) {
                 $sql .= ' FOR UPDATE';
             }
@@ -93,6 +160,7 @@ class JaasService
                 'user_key' => $userKey,
                 'display_name' => mb_substr($displayName, 0, 150),
                 'meeting_id' => $meetingId,
+                'user_id' => $userId,
                 'created_at' => time(),
             ]);
             $row->save(false);
@@ -180,5 +248,11 @@ class JaasService
     private static function b64url(string $data): string
     {
         return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+    }
+
+    /** Baris peserta milik akun YPKS (label "Pengurus")? */
+    public static function isAccountRow(JaasUsage $row): bool
+    {
+        return $row->user_id !== null || strpos((string) $row->user_key, 'u:') === 0;
     }
 }

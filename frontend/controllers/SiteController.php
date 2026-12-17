@@ -172,6 +172,12 @@ class SiteController extends Controller
         ]);
     }
 
+    /** Kebijakan privasi (wajib untuk aplikasi Google OAuth Rapat Online). */
+    public function actionPrivacy()
+    {
+        return $this->render('privacy');
+    }
+
     public function actionLembaga()
     {
         $institutions = \common\models\Institution::find()->where(['is_active' => 1])->all();

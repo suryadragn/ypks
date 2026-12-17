@@ -3,6 +3,7 @@
 namespace backend\controllers;
 
 use common\components\JaasService;
+use common\components\MeetingConfig;
 use common\models\JaasUsage;
 use common\models\Meeting;
 use common\models\User;
@@ -10,6 +11,7 @@ use Yii;
 use yii\data\ActiveDataProvider;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
+use yii\helpers\Url;
 use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 
@@ -24,6 +26,12 @@ class MeetingController extends Controller
             'access' => [
                 'class' => AccessControl::class,
                 'rules' => [
+                    // Gabung lewat link undangan (/r/<kode>) cukup punya akun aktif.
+                    [
+                        'allow' => true,
+                        'actions' => ['join-invite'],
+                        'roles' => ['@'],
+                    ],
                     [
                         'allow' => true,
                         'roles' => ['@'],
@@ -55,6 +63,7 @@ class MeetingController extends Controller
             'used' => JaasService::usedThisMonth(),
             'limit' => JaasService::mauLimit(),
             'configured' => JaasService::isConfigured(),
+            'provider' => MeetingConfig::provider(),
         ]);
     }
 
@@ -71,6 +80,7 @@ class MeetingController extends Controller
             'participants' => $participants,
             'used' => JaasService::usedThisMonth(),
             'limit' => JaasService::mauLimit(),
+            'provider' => MeetingConfig::provider(),
         ]);
     }
 
@@ -80,6 +90,7 @@ class MeetingController extends Controller
 
         if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
             Yii::$app->session->setFlash('success', 'Rapat berhasil dibuat. Bagikan link undangan ke peserta.');
+            $this->prepareMeet($model);
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -92,6 +103,7 @@ class MeetingController extends Controller
 
         if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
             Yii::$app->session->setFlash('success', 'Rapat berhasil diperbarui.');
+            $this->prepareMeet($model);
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -123,6 +135,12 @@ class MeetingController extends Controller
     {
         $model = $this->findModel($id);
 
+        if (MeetingConfig::isMeet()) {
+            /** @var User $user */
+            $user = Yii::$app->user->identity;
+            return $this->redirectToMeet($model, $user, ['view', 'id' => $model->id]);
+        }
+
         if (!JaasService::isConfigured()) {
             Yii::$app->session->setFlash('error', 'JaaS belum dikonfigurasi di server (.env). Hubungi admin sistem.');
             return $this->redirect(['view', 'id' => $model->id]);
@@ -131,11 +149,11 @@ class MeetingController extends Controller
         /** @var User $user */
         $user = Yii::$app->user->identity;
         $name = $user->username;
-        $userKey = JaasService::keyForUser((int) $user->id);
+        $userKey = JaasService::keyForDevice();
 
-        if (!JaasService::claimSlot($userKey, $name, $model->id)) {
-            Yii::$app->session->setFlash('error', 'Kuota rapat online bulan ini sudah penuh (' . JaasService::mauLimit() . ' orang). '
-                . ($model->fallback_url ? 'Gunakan link cadangan rapat ini.' : 'Isi link cadangan (Google Meet) pada rapat ini.'));
+        if (!JaasService::claimSlot($userKey, $name, $model->id, (int) $user->id)) {
+            Yii::$app->session->setFlash('error', 'Kuota rapat online bulan ini sudah penuh (' . JaasService::mauLimit() . ' perangkat). '
+                . 'Ganti layanan ke Google Meet di menu Konfigurasi Rapat Online.');
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -154,6 +172,90 @@ class MeetingController extends Controller
             'jwt' => $jwt,
             'displayName' => $name,
         ]);
+    }
+
+    /**
+     * "Gabung dengan Akun" dari halaman tamu /r/<kode>: masuk rapat memakai akun yapendikra.
+     * Belum login → AccessControl mengarahkan ke login lalu kembali ke sini.
+     * Pemegang izin Rapat Online masuk sebagai moderator, akun lain sebagai peserta.
+     */
+    public function actionJoinInvite($code)
+    {
+        $model = Meeting::findOne(['invite_code' => (string) $code, 'allow_guest' => true]);
+        if ($model === null) {
+            throw new NotFoundHttpException('Link undangan tidak ditemukan atau sudah tidak berlaku.');
+        }
+
+        // Status belum/sudah selesai atau JaaS belum siap: halaman tamu yang menampilkan pesannya.
+        if ($model->getStatus() !== Meeting::STATUS_OPEN || (!MeetingConfig::isMeet() && !JaasService::isConfigured())) {
+            return $this->redirect($model->getInviteUrl());
+        }
+
+        /** @var User $user */
+        $user = Yii::$app->user->identity;
+        if (MeetingConfig::isMeet()) {
+            return $this->redirectToMeet($model, $user, $model->getInviteUrl());
+        }
+
+        $name = $user->username;
+        $userKey = JaasService::keyForDevice();
+        $isModerator = $user->canAccess(User::PERM_MEETING);
+
+        if (!JaasService::claimSlot($userKey, $name, $model->id, (int) $user->id)) {
+            return $this->redirect($model->getInviteUrl() . '?penuh=1');
+        }
+
+        $jwt = JaasService::createToken(
+            $model,
+            $userKey,
+            $name,
+            (string) ($user->email ?? ''),
+            $isModerator,
+            JaasService::tokenExpiry($model)
+        );
+
+        $this->layout = 'blank';
+        return $this->render('@common/views/meeting/_room', [
+            'model' => $model,
+            'jwt' => $jwt,
+            'displayName' => $name,
+            'leaveUrl' => $isModerator ? Url::to(['view', 'id' => $model->id]) : $model->getInviteUrl(),
+            'moderator' => $isModerator,
+        ]);
+    }
+
+    /** Mode Google Meet: siapkan link Meet sejak rapat dibuat/diubah (gagal = dicoba lagi saat masuk). */
+    private function prepareMeet(Meeting $model): void
+    {
+        if (!MeetingConfig::isMeet()) {
+            return;
+        }
+        try {
+            $model->ensureMeetUrl();
+        } catch (\Throwable $e) {
+            Yii::error('Gagal membuat link Google Meet: ' . $e->getMessage(), __METHOD__);
+            Yii::$app->session->setFlash('warning', 'Link Google Meet belum bisa dibuat: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Mode Google Meet: catat peserta lalu arahkan ke link Meet.
+     * @param array|string $backUrl tujuan bila link Meet gagal dibuat
+     */
+    private function redirectToMeet(Meeting $model, User $user, $backUrl)
+    {
+        try {
+            $url = $model->ensureMeetUrl();
+        } catch (\Throwable $e) {
+            Yii::error('Gagal membuat link Google Meet: ' . $e->getMessage(), __METHOD__);
+            if (is_array($backUrl)) {
+                Yii::$app->session->setFlash('error', 'Link Google Meet belum bisa dibuat: ' . $e->getMessage());
+                return $this->redirect($backUrl);
+            }
+            throw new \yii\web\ServerErrorHttpException('Ruang rapat online sedang tidak tersedia. Hubungi panitia rapat.');
+        }
+        JaasService::recordMeetParticipant((int) $model->id, (string) $user->username, (int) $user->id);
+        return $this->redirect($url);
     }
 
     protected function findModel($id): Meeting
