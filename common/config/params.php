@@ -20,6 +20,9 @@ return [
     'meeting.publicBaseUrl' => rtrim(getenv('MEETING_PUBLIC_URL') ?: 'https://rapat.yapendikra.org', '/'),
     'meeting.timezone' => getenv('MEETING_TIMEZONE') ?: 'Asia/Jakarta',
     'meeting.openBeforeMinutes' => 30, // tamu boleh masuk 30 menit sebelum jadwal mulai
+    // Fitur rekaman Google Meet (rekam otomatis, email perekam, folder rekaman). Disembunyikan dulu:
+    // akun Google pribadi tidak bisa menunjuk co-host lewat API (403), jadi rekaman hanya jalan bila host hadir.
+    'meeting.recordingFeature' => filter_var(getenv('MEETING_RECORDING_FEATURE') ?: '0', FILTER_VALIDATE_BOOLEAN),
 
     // Rapat Online via Google Meet API (OAuth client dari Google Cloud Console). Rahasia dari .env.
     'google.clientId' => getenv('GOOGLE_CLIENT_ID') ?: '',

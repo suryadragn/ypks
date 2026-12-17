@@ -163,7 +163,9 @@ class Meeting extends ActiveRecord
         if (!empty($this->meet_url)) {
             return (string) $this->meet_url;
         }
-        $url = \common\components\GoogleMeetService::createSpace($this->recorder_email ?: null);
+        $url = \common\components\GoogleMeetService::createSpace(
+            \common\components\MeetingConfig::recordingEnabled() ? ($this->recorder_email ?: null) : null
+        );
         $this->updateAttributes(['meet_url' => $url]);
         return $url;
     }

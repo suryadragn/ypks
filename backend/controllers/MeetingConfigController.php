@@ -44,7 +44,7 @@ class MeetingConfigController extends Controller
 
     public function actionIndex()
     {
-        if ($this->request->isPost && $this->request->post('form') === 'recording') {
+        if ($this->request->isPost && $this->request->post('form') === 'recording' && MeetingConfig::recordingEnabled()) {
             $folder = trim((string) $this->request->post('recording_folder', ''));
             if ($folder !== '' && !MeetingConfig::isValidRecordingFolderUrl($folder)) {
                 Yii::$app->session->setFlash('error', 'Link folder rekaman harus link Google Drive (https://drive.google.com/...).');
@@ -79,6 +79,7 @@ class MeetingConfigController extends Controller
             'jaasConfigured' => JaasService::isConfigured(),
             'used' => JaasService::usedThisMonth(),
             'limit' => JaasService::mauLimit(),
+            'recordingEnabled' => MeetingConfig::recordingEnabled(),
             'autoRecord' => MeetingConfig::meetAutoRecord(),
             'recordingFolder' => MeetingConfig::recordingFolderUrl(),
             'canManageCohosts' => GoogleMeetService::canManageCohosts(),

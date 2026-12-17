@@ -13,6 +13,7 @@ use yii\helpers\Html;
 /** @var bool $jaasConfigured */
 /** @var int $used */
 /** @var int $limit */
+/** @var bool $recordingEnabled */
 /** @var bool $autoRecord */
 /** @var string|null $recordingFolder */
 /** @var bool $canManageCohosts */
@@ -96,6 +97,7 @@ $tz = new DateTimeZone(Yii::$app->params['meeting.timezone']);
             </div>
         </div>
 
+        <?php if ($recordingEnabled): ?>
         <div class="card card-outline card-danger shadow-sm">
             <div class="card-header">
                 <h3 class="card-title fw-bold"><i class="fas fa-record-vinyl mr-2"></i>Rekaman Google Meet</h3>
@@ -131,5 +133,6 @@ $tz = new DateTimeZone(Yii::$app->params['meeting.timezone']);
                 <?= Html::endForm() ?>
             </div>
         </div>
+        <?php endif; ?>
     </div>
 </div>

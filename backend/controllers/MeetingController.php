@@ -236,7 +236,7 @@ class MeetingController extends Controller
             \common\components\GoogleMeetService::$lastRecorderError = null;
             $url = $model->ensureMeetUrl();
             // Ruang lama: siapkan perekam bila email perekam baru diisi/diganti.
-            if ($hadUrl && $model->recorder_email && $model->recorder_email !== $oldRecorder) {
+            if ($hadUrl && MeetingConfig::recordingEnabled() && $model->recorder_email && $model->recorder_email !== $oldRecorder) {
                 \common\components\GoogleMeetService::setupRecorder($url, $model->recorder_email);
             }
             if (\common\components\GoogleMeetService::$lastRecorderError) {

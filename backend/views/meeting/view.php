@@ -51,7 +51,7 @@ $inviteUrl = $model->getInviteUrl();
                 <?php $folder = \common\components\MeetingConfig::recordingFolderUrl(); ?>
                 <small class="text-muted d-block mt-3">
                     <i class="fas fa-record-vinyl mr-1"></i>
-                    <?php if ($model->recorder_email): ?>
+                    <?php if ($model->recorder_email && \common\components\MeetingConfig::recordingEnabled()): ?>
                         Rekam otomatis aktif. Perekam (co-host): <strong><?= Html::encode($model->recorder_email) ?></strong>;
                         rekaman mulai saat dia atau host masuk lewat laptop/PC.
                     <?php elseif (\common\components\MeetingConfig::meetAutoRecord()): ?>

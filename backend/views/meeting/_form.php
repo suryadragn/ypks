@@ -30,7 +30,7 @@ $toInput = static function ($value) {
 
         <?= $form->field($model, 'allow_guest')->checkbox() ?>
 
-        <?php if (\common\components\MeetingConfig::isMeet()): ?>
+        <?php if (\common\components\MeetingConfig::isMeet() && \common\components\MeetingConfig::recordingEnabled()): ?>
             <?= $form->field($model, 'recorder_email')->input('email', ['placeholder' => 'contoh: sekretaris@gmail.com (opsional)'])
                 ->hint('Akun Google yang bertugas merekam. Otomatis dijadikan co-host dan rapat langsung direkam saat dia masuk lewat laptop/PC; '
                     . 'host tidak perlu ikut. Rekaman tetap masuk Google Drive akun host.') ?>

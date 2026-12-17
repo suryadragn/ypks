@@ -87,14 +87,23 @@ class MeetingConfig
     }
 
     /** Ruang Google Meet baru dibuat dengan rekam otomatis (rekaman masuk Google Drive akun host). */
+    /** Fitur rekaman Google Meet ditampilkan (params meeting.recordingFeature). */
+    public static function recordingEnabled(): bool
+    {
+        return (bool) (Yii::$app->params['meeting.recordingFeature'] ?? false);
+    }
+
     public static function meetAutoRecord(): bool
     {
-        return self::get(self::KEY_MEET_AUTO_RECORD, '0') === '1';
+        return self::recordingEnabled() && self::get(self::KEY_MEET_AUTO_RECORD, '0') === '1';
     }
 
     /** Link folder Google Drive tempat rekaman (dibagikan admin), atau null. */
     public static function recordingFolderUrl(): ?string
     {
+        if (!self::recordingEnabled()) {
+            return null;
+        }
         $url = trim((string) self::get(self::KEY_MEET_RECORDING_FOLDER, ''));
         return $url !== '' ? $url : null;
     }
