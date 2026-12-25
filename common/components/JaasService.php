@@ -31,7 +31,7 @@ class JaasService
 
     public static function mauLimit(): int
     {
-        return max(0, (int) (Yii::$app->params['jaas.mauLimit'] ?? 20));
+        return max(0, (int) (Yii::$app->params['jaas.mauLimit'] ?? 22));
     }
 
     public static function isConfigured(): bool
